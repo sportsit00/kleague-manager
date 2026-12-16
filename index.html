@@ -361,7 +361,9 @@ function migrate(){if(!S)return;
 if((S.kv||0)<7){addLower();if(!S.se)seasonSetup();S.kv=7}
  if((S.kv||0)<12){rebuild();if(typeof STARFIX!=='undefined')for(const p of Object.values(S.players))if(STARFIX[p.n])p.n=STARFIX[p.n];applyRoster();S.kv=12}
 for(const c of Object.values(S.clubs||{}))if(RENM[c.n])c.n=RENM[c.n];for(const h of (S.hist||[]))if(h&&RENM[h.club])h.club=RENM[h.club];if(S.cupLast){}checkGoals()}
-const loadSave=()=>{try{const j=localStorage.getItem(KEY);return j?JSON.parse(j):null}catch(e){return null}};
+const SAFE=x=>String(x).replace(/[<>"'`&\\]/g,'').replace(/[\u0000-\u001f]/g,'').slice(0,60);
+function deepClean(o,d){if(d>8||o===null||typeof o!=='object')return o;for(const k of Object.keys(o)){if(k==='__proto__'||k==='constructor'||k==='prototype'){delete o[k];continue}const v=o[k];if(typeof v==='string')o[k]=SAFE(v);else if(typeof v==='number'&&!isFinite(v))o[k]=0;else if(v&&typeof v==='object')deepClean(v,d+1)}return o}
+const loadSave=()=>{try{const j=localStorage.getItem(KEY);if(!j||j.length>8e6)return null;const o=JSON.parse(j);return o&&typeof o==='object'&&o.clubs&&o.players?deepClean(o,0):null}catch(e){return null}};
 const clubOf=id=>S.clubs[id];
 function rebuild(){CL={};for(const id in S.players){const p=S.players[id];(CL[p.c]=CL[p.c]||[]).push(p)}
  /* 선수가 모자란 구단은 포지션별 최소 인원을 채워 넣어요 */
@@ -920,7 +922,7 @@ function seasonEnd(){finishRest();const lk=S.lg,order=sorted(lk),pos=order.index
  const tw=LTW[lk]||1,mpR=Math.max(0,Math.round(tw*((13-pos)*4+(title?32:0)+(upg?16:0)-(rel?12:0))+(cupWin?50:Math.max(0,cup.myR)*8)+domW*14+(goalsDone()-g0)*30)),trN=(title&&!low?1:0)+(cupWin?1:0)+domW,MP={...addMP(mpR,trN),pts:mpR};
  const sacked=S.conf<=15;S.se={pos,tgt:S.tgt,title,rel,upg,cup,cupWin,cupsE,confD,repD,inc,sacked,mp:MP,t:{...t},w:S.rec.w};save();showSE1()}
 const LTW={KR:.7,JP:.8,SA:.85,EN:1.6,ES:1.4,DE:1.3,IT:1.3,FR:1.2,NL:1,PT:.95};for(const k of LGT)LTW[k+'2']=LTW[k]*.5;
-function loadProf(){try{return JSON.parse(localStorage.getItem('k2prof'))||{pts:0,tr:0,wkW:0,wk:0}}catch(e){return{pts:0,tr:0,wkW:0,wk:0}}}
+function loadProf(){const z={pts:0,tr:0,wkW:0,wk:0};try{const o=JSON.parse(localStorage.getItem('k2prof'));if(!o||typeof o!=='object')return z;const n=k=>Math.max(0,Math.min(1e7,+o[k]||0));return{pts:n('pts'),tr:n('tr'),wkW:n('wkW'),wk:n('wk'),name:o.name?SAFE(o.name).slice(0,12):undefined}}catch(e){return z}}
 function saveProf(P){try{localStorage.setItem('k2prof',JSON.stringify(P))}catch(e){}}
 const curWeek=()=>Math.floor(((Date.now()+9*36e5)/864e5+3)/7);
 function profNow(){const P=loadProf(),w=curWeek();if(P.wkW!==w){P.wkW=w;P.wk=0}return P}
@@ -1403,8 +1405,8 @@ const ACT={
  resetgo:()=>{closeSheet();try{localStorage.removeItem(KEY)}catch(e){}S=null;M=null;CF={name:'',club:0};showTitle();showCreate()},
  cont:()=>{S=loadSave();migrate();rebuild();layer.classList.remove('on');layer.innerHTML='';tab='home';render()},
  create:()=>showCreate(),title:()=>showTitle(),
- cclub:d=>{CF.name=($('#nm')?.value||CF.name);CF.club=+d.id;showCreate()},
- go:()=>{CF.name=($('#nm')?.value||CF.name).slice(0,12);const c=Object.assign({lg:'KR'},{n:LG.KR.c[CF.club-1],s:0});const L=LG.KR,s=L.top-(L.top-L.bot)*((CF.club-1)/11);
+ cclub:d=>{CF.name=SAFE($('#nm')?.value||CF.name).slice(0,12);CF.club=+d.id;showCreate()},
+ go:()=>{CF.name=SAFE($('#nm')?.value||CF.name).trim().slice(0,12)||'감독';const c=Object.assign({lg:'KR'},{n:LG.KR.c[CF.club-1],s:0});const L=LG.KR,s=L.top-(L.top-L.bot)*((CF.club-1)/11);
   showContract({title:'감독 계약서',sub:'K리그 구단과 계약해요',rows:[['감독',esc(CF.name||'감독')],['구단',c.n],['리그','K리그'],['계약 기간','2년'],['시즌 목표',CF.club<=3?'우승':CF.club<=8?'상위 6위':'강등권 탈출'],['이적 예산',fmt(bud0('KR',s))]],btn:'서명하고 부임하기',onSign:()=>{closeSheet();startNew();layer.classList.remove('on');layer.innerHTML='';tab='home';LV=null;render()}})}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f){try{f(el.dataset,el)}catch(err){crash(err)}}});
 function crash(err){try{console.error(err);layer.classList.remove('on');layer.innerHTML='';M=null;const st=String(err&&err.stack||'').split('\n').slice(0,4).join(' / ').replace(/file:\/\/\S*\//g,'').replace(/https?:\/\/\S*\//g,'');sheet(`<h2>앗, 문제가 생겼어요</h2><div class="sub">화면이 멈추지 않게 막았어요. 저장은 그대로예요.</div><div class="card sm mut" style="word-break:break-all">${esc(String(err&&err.message||err))}<br><span style="font-size:11px">${esc(st)}</span></div><button class="btn pri block" data-act="reloadgo">다시 불러오기</button><div style="height:8px"></div><button class="btn ghost block" data-act="resetgo">저장 지우고 새로 시작</button>`)}catch(e2){location.reload()}}
