@@ -278,9 +278,9 @@ function altName(n){const T=n.split(' '),w=T[T.length-1],C={0x3131:0x314B,0x314B
  const map={0:15,15:0,3:16,16:3,7:17,17:7,12:14,14:12};let ni=map[ini];let c=w.charCodeAt(0);
  if(ni!==undefined)c=c+(ni-ini)*588;else{const vo=Math.floor((f%588)/28),nv=vo===0?4:vo===4?0:vo===8?13:vo===13?8:vo;if(nv!==vo)c=c+(nv-vo)*28;}
  T[T.length-1]=String.fromCharCode(c)+w.slice(1);return T.join(' ')}
-function applyRoster(){if(typeof ROST==='undefined')return;const used=new Set(Object.values(S.players).filter(p=>p.star&&!(LG[S.clubs[p.c]&&S.clubs[p.c].lg]||{}).kr).map(p=>p.n));
+function applyRoster(){if(typeof ROST==='undefined'||S.rlock)return;const used=new Set(Object.values(S.players).filter(p=>p.star&&!(LG[S.clubs[p.c]&&S.clubs[p.c].lg]||{}).kr).map(p=>p.n));
  for(const c of Object.values(S.clubs)){const r=ROST[c.n];if(!r)continue;const kr=c.lg==='KR'||c.lg==='KR2',g=r.split('/');
-  [G,D,M_,F].forEach((pos,i)=>{const names=(g[i]||'').split(',').filter(Boolean);const L=sq(c.id).filter(p=>p.p===pos&&(kr||!p.star)).sort((a,b)=>b.o-a.o);
+  [G,D,M_,F].forEach((pos,i)=>{const names=(g[i]||'').split(',').filter(Boolean);const L=sq(c.id).filter(p=>p.p===pos&&!p.mv&&(kr||!p.star)).sort((a,b)=>b.o-a.o);
    const stT=new Set(sq(c.id).filter(p=>p.star&&!kr).map(p=>p.n)),tl=x=>{const t=x.split(' ').pop();return t.length>2?t.slice(1):'~'},stL=new Set(sq(c.id).filter(p=>p.star&&!kr).map(p=>tl(p.n))),kd=x=>{const t=x.split(' ');return t[0]+'|'+t[t.length-1].slice(0,2)},stD=new Set(sq(c.id).filter(p=>p.star&&!kr).map(p=>kd(p.n)));let k=0;
    for(const nm of names){const q=L[k];if(!q)break;if(!kr&&(stT.has(nm)||stL.has(tl(nm))||stD.has(kd(nm))))continue;if(used.has(nm))continue;used.add(nm);q.n=nm;q.rn=2;k++}
    for(let j=k;j<L.length;j++){const q=L[j];if(q.rn===1){q.n=nameFor(LG[c.lg].reg);q.rn=0}}})}
@@ -359,7 +359,8 @@ function migrate(){if(!S)return;
  if((S.kv||0)<5){for(const p of Object.values(S.players)){const c=S.clubs[p.c];if(c&&c.lg!=='KR'&&!p.star)p.n=nameFor(LG[c.lg].reg)}applyRoster();S.kv=5}
  if((S.kv||0)<6){S.sc={};if(!S.se)seasonSetup();else{S.cal=null}S.kv=6}
 if((S.kv||0)<7){addLower();if(!S.se)seasonSetup();S.kv=7}
- if((S.kv||0)<12){rebuild();if(typeof STARFIX!=='undefined')for(const p of Object.values(S.players))if(STARFIX[p.n])p.n=STARFIX[p.n];applyRoster();S.kv=12}
+ if((S.kv||0)<12&&!S.rlock){rebuild();if(typeof STARFIX!=='undefined')for(const p of Object.values(S.players))if(STARFIX[p.n])p.n=STARFIX[p.n];applyRoster();S.kv=12}
+ S.rlock=1;
 for(const c of Object.values(S.clubs||{}))if(RENM[c.n])c.n=RENM[c.n];for(const h of (S.hist||[]))if(h&&RENM[h.club])h.club=RENM[h.club];if(S.cupLast){}checkGoals()}
 const SAFE=x=>String(x).replace(/[<>"'`&\\]/g,'').replace(/[\u0000-\u001f]/g,'').slice(0,60);
 function deepClean(o,d){if(d>8||o===null||typeof o!=='object')return o;for(const k of Object.keys(o)){if(k==='__proto__'||k==='constructor'||k==='prototype'){delete o[k];continue}const v=o[k];if(typeof v==='string')o[k]=SAFE(v);else if(typeof v==='number'&&!isFinite(v))o[k]=0;else if(v&&typeof v==='object')deepClean(v,d+1)}return o}
@@ -421,7 +422,7 @@ const fmt=v=>{const e=v*17;return e>=10000?(e/10000).toFixed(1)+'조원':e>=100?
 function initWorld(){S.clubs={};S.players={};NEWPID=1;let id=1;
  for(const lk of LGK){const L=LG[lk];L.c.forEach((n,i)=>{const s0=L.top-(L.top-L.bot)*(i/11)+rnd(-.8,.8);
   S.clubs[id]={id,n,lg:lk,s0,s:s0,bud:bud0(lk,s0)};genSquad(id,s0,L.reg);id++})}
- rebuild();if(typeof applyStars==='function')applyStars();applyRoster();for(const c of Object.values(S.clubs))c.s=Math.round(xiAvg(c.id)*10)/10;S.kv=12}
+ rebuild();if(typeof applyStars==='function')applyStars();applyRoster();for(const c of Object.values(S.clubs))c.s=Math.round(xiAvg(c.id)*10)/10;S.kv=12;S.rlock=1}
 function roundRobin(ids){const arr=ids.slice(),n=arr.length,rs=[];
  for(let r=0;r<n-1;r++){const p=[];for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];p.push(r%2?[b,a]:[a,b])}rs.push(p);arr.splice(1,0,arr.pop())}return rs}
 const LGN={KR:38,JP:38,SA:34,EN:38,ES:38,DE:34,IT:38,FR:34,NL:34,PT:34};
@@ -902,7 +903,7 @@ function progress(){const ret=[];
  for(const p of ret){const c=S.clubs[p.c];delete S.players[p.id];if(c){const np=genPlayer(c.id,p.p,c.s0-11+gauss()*3,17,LG[c.lg].reg);np.pt=ri(70,90)}}
  rebuild();
  for(const c of Object.values(S.clubs)){if(c.id===S.club)continue;let s=xiAvg(c.id);
-  if(s<c.s0-1.5){const rest=sq(c.id).filter(p=>p.p!==G).sort((a,b)=>a.o-b.o);for(let i=0;i<2&&rest[i];i++){delete S.players[rest[i].id];genPlayer(c.id,pick([D,M_,F,F]),c.s0+rnd(0,4),ri(23,28),LG[c.lg].reg)}rebuild();s=xiAvg(c.id)}
+  if(s<c.s0-1.5){const xi=sq(c.id).slice().sort((a,b)=>b.o-a.o).slice(0,14);for(const p of xi){if(p.o<c.s0)p.o=Math.min(p.pt+2,p.o+ri(1,3))}s=xiAvg(c.id)}
   c.s=Math.round(s*10)/10;c.s0+=rnd(-.5,.5)}
  const me=myC();me.s=Math.round(xiAvg(me.id)*10)/10;
  for(let i=0;i<2;i++){const np=genPlayer(me.id,pick([D,M_,F,F,G].slice(0,4)),me.s-14+gauss()*3,17,LG[me.lg].reg);np.pt=ri(72,90)}rebuild()}
@@ -954,7 +955,7 @@ function takeJob(id){const c=clubOf(id),from=myC();const abroad=c.lg!==from.lg;S
 function accProb(p,price){const f=val(p);let need=1+(p.star?.08:0)+(p.a<=23&&p.pt-p.o>=8?.06:0);const x=price/f/need;
  const pr=x>=1.15?1:x>=1?.6+(x-1)*2.67:x>=.9?.15+(x-.9)*4.5:x>=.8?(x-.8)*1.5:0;
  const w=clamp(1-(p.o-(myC().s+7+S.rep*.06))/20,.15,1);return{pr,w,t:pr*w}}
-function commitBuy(id,price){const p=S.players[id],me=myC();me.bud=Math.round((me.bud-price)*100)/100;const sc=S.clubs[p.c];if(sc)sc.bud=Math.round((sc.bud+price*.8)*100)/100;p.c=S.club;p.fi=100;p.r=null;rebuild();S.xi=null;news(`${p.n} 영입 (${fmt(price)})`);save()}
+function commitBuy(id,price){const p=S.players[id],me=myC();me.bud=Math.round((me.bud-price)*100)/100;const sc=S.clubs[p.c];if(sc)sc.bud=Math.round((sc.bud+price*.8)*100)/100;p.c=S.club;p.mv=1;p.fi=100;p.r=null;rebuild();S.xi=null;news(`${p.n} 영입 (${fmt(price)})`);save()}
 function buyAt(id,price,commit){const p=S.players[id],me=myC();if(!p)return{ok:false,msg:'선수를 찾을 수 없어요.'};
  S.lock=S.lock||{};const lk=S.season*100+S.week;if(S.lock[id]===lk)return{ok:false,msg:'이번 주에는 이미 거절당했어요. 다음 경기 뒤에 다시 제안할 수 있어요.',locked:true};
  if(me.bud<price)return{ok:false,msg:'예산이 부족해요.'};
@@ -999,7 +1000,7 @@ function sellProb(p,ask){const r=ask/val(p);return r<=.9?1:r<=1?1-(r-.9)*4:r<=1.
 function sellAt(id,ask){const p=S.players[id];if(!p||!canSell(p))return{ok:false,msg:'이 포지션 선수가 너무 적어서 팔 수 없어요.'};
  S.lock=S.lock||{};const lk=S.season*100+S.week;if(S.lock['s'+id]===lk)return{ok:false,msg:'이번 주에는 이미 거절됐어요. 다음 경기 뒤에 다시 시도하세요.',locked:true};
  if(Math.random()>=sellProb(p,ask)){S.lock['s'+id]=lk;save();return{ok:false,msg:'다른 구단들이 그 금액은 너무 비싸다며 제안하지 않았어요.'}}
- const me=myC();me.bud=Math.round((me.bud+ask)*100)/100;const others=Object.values(S.clubs).filter(c=>c.id!==S.club&&c.s<=me.s+10);p.c=pick(others).id;rebuild();S.xi=null;news(`${p.n} 판매 (${fmt(ask)})`);save();return{ok:true,msg:`${jo(p.n,'을','를').replace(p.n,p.n)} ${fmt(ask)}에 팔았어요.`}}
+ const me=myC();me.bud=Math.round((me.bud+ask)*100)/100;const others=Object.values(S.clubs).filter(c=>c.id!==S.club&&c.s<=me.s+10);p.c=pick(others).id;p.mv=1;rebuild();S.xi=null;news(`${p.n} 판매 (${fmt(ask)})`);save();return{ok:true,msg:`${jo(p.n,'을','를').replace(p.n,p.n)} ${fmt(ask)}에 팔았어요.`}}
 
 /* ===== 임대·이적 요청 ===== */
 function maybeReq(m){if(S.req||S.week<6||S.week>S.cal.length-3||sq(S.club).filter(p=>p.rqs===S.season).length>=3)return;
@@ -1012,7 +1013,7 @@ function maybeReq(m){if(S.req||S.week<6||S.week>S.cal.length-3||sq(S.club).filte
  news(kind==='loan'?`${p.n} 선수가 출전 기회를 원해 임대를 요청했어요`:`${p.n} 선수가 뛸 기회가 없다며 이적을 요청했어요`)}
 function loanOut(id){const p=S.players[id];if(!p||p.c!==S.club)return null;
  const cs=Object.values(S.clubs).filter(c=>c.id!==S.club&&c.lg===myC().lg);
- const to=pick(cs.length?cs:Object.values(S.clubs).filter(c=>c.id!==S.club));p.loan={f:S.club,t:to.id,s:S.season};p.c=to.id;rebuild();
+ const to=pick(cs.length?cs:Object.values(S.clubs).filter(c=>c.id!==S.club));p.mv=1;p.loan={f:S.club,t:to.id,s:S.season};p.c=to.id;rebuild();
  S.xi=null;
  news(`${p.n} 선수를 ${to.n}에 임대 보냈어요`);return to}
 function loanReturn(){const back=[];for(const p of Object.values(S.players)){if(!p.loan)continue;const f=p.loan.f;const pl=p.a<=21?ri(14,32):ri(8,26);p.ap=pl;p.c=S.clubs[f]?f:p.c;delete p.loan;if(p.c===S.club)back.push(p)}
