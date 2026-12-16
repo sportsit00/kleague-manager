@@ -352,7 +352,7 @@ function addLower(){let id=Math.max(...Object.keys(S.clubs).map(Number))+1;
  rebuild();for(const c of Object.values(S.clubs))c.s=Math.round(xiAvg(c.id)*10)/10}
 function migrate(){if(!S)return;
  if(S.ach){for(const k of Object.keys(S.ach))if(!ACH.some(a=>a[0]===k))delete S.ach[k]}
- for(const p of Object.values(S.players||{}))if(p.p2===undefined)p.p2=pickSec(p);
+ for(const p of Object.values(S.players||{}))p.p2=null;
  if((S.kv||0)<3){for(const c of Object.values(S.clubs))if(RENM[c.n])c.n=RENM[c.n];rebuild();for(const p of Object.values(S.players)){if(p.star){p.star=0;p.n=nameFor((LG[(S.clubs[p.c]||{}).lg]||{reg:0}).reg)}}
   if(typeof applyStars==='function')applyStars();for(const c of Object.values(S.clubs))c.s=Math.round(xiAvg(c.id)*10)/10;S.kv=3}
  if((S.kv||0)<4){for(const c of Object.values(S.clubs))c.bud=Math.round(c.bud*(BM[c.lg]||1)*100)/100;S.kv=4}
@@ -393,11 +393,11 @@ const randAge=()=>{const r=Math.random();return r<.15?ri(17,20):r<.6?ri(21,27):r
 function genSquad(cid,s,reg){const cnt={GK:2,DF:7,MF:6,FW:5},st={GK:1,DF:4,MF:3,FW:3};
  for(const pos of [G,D,M_,F])for(let i=0;i<cnt[pos];i++){const start=i<st[pos];genPlayer(cid,pos,s+gauss()*3.2-(start?0:7+Math.random()*2),start?ri(20,33):randAge(),reg)}}
 function xiAvg(cid){const x=autoXI(cid,'4-3-3',false);return x.reduce((a,p)=>a+(p?p.o:40),0)/11}
-const can=(p,s)=>p.p===s||p.p2===s;
+const can=(p,s)=>p.p===s;
 const effp=(p,slot)=>{let e=p.o-(p.fi<70?(70-p.fi)*.12:0);if(p.p!==slot){if(p.p2===slot)e-=1.5;else e-=slot===G||p.p===G?45:35}return e};
 /* 보조 포지션: 플레이 스타일에 맞춰 정해요 */
 const SECR={DF:['MF'],FW:['MF'],MF:['DF','FW']};
-function pickSec(p){if(p.p===G)return null;const L=SECR[p.p];if(p.p===M_){const r=p.ps||'';return /dm|bb|ds|df|cm/.test(r)?D:/am|wg|pm|fa|gs/.test(r)?F:((hash('p2'+p.id)>>>0)%2?F:D)}return L[0]}
+function pickSec(p){return null;if(p.p===G)return null;const L=SECR[p.p];if(p.p===M_){const r=p.ps||'';return /dm|bb|ds|df|cm/.test(r)?D:/am|wg|pm|fa|gs/.test(r)?F:((hash('p2'+p.id)>>>0)%2?F:D)}return L[0]}
 
 function autoXI(cid,form,useFit=true,exclude=null){const sl=FSL[form],used=new Set(),out=[];
  const pool=sq(cid).filter(p=>(!useFit||p.inj<=0)&&!(exclude&&exclude.has(p.id)));
@@ -532,7 +532,7 @@ const STARS={
 const P2K={'이동겸':'FW','김진서':'MF','조영우':'MF','송민구':'MF','정승완':'FW','이청영':'FW','이승후':'MF','엄원성':'FW','조현오':null,'구성연':null,'야잔 알아라브':'MF'};
 function applyStars(){for(const c of Object.values(S.clubs)){const L=STARS[c.n];if(!L)continue;
  for(const [n,pos,dl,age] of L){const q=sq(c.id).filter(p=>p.p===pos&&!p.star).sort((a,b)=>b.o-a.o)[0];if(!q)continue;
-  q.n=n;q.star=1;q.a=age;q.o=Math.round(clamp(c.s0+dl+(age<=24?2:0),50,95));q.pt=Math.max(q.pt,q.o+(age<=23?3:0));q.ps=pick(ROLES[pos])[0];q.p2=P2K[n]!==undefined?P2K[n]:pickSec(q);if(n==='이동겸')q.vx=1.6}}
+  q.n=n;q.star=1;q.a=age;q.o=Math.round(clamp(c.s0+dl+(age<=24?2:0),50,95));q.pt=Math.max(q.pt,q.o+(age<=23?3:0));q.ps=pick(ROLES[pos])[0];q.p2=null;if(n==='이동겸')q.vx=1.6}}
  rebuild()}
 
 const STARFIX={"엘링 할란": "엘링 홀란", "로드로 에르난": "로드리", "마테우스 쿠나": "마테우스 쿠냐", "알레한드로 가르나초스": "알레한드로 가르나초", "무함마드 살라": "모하메드 살라", "부카요 사쿠": "부카요 사카", "데클란 라이즈": "데클런 라이스", "윌리암 살리바": "윌리엄 살리바", "빅토르 요케레시": "빅토르 요케레스", "엔조 페르난데즈": "엔조 페르난데스", "데얀 쿨루셰프스키": "데얀 쿨루셉스키", "크리스티안 로메르": "크리스티안 로메로", "알렉산데르 이삭": "알렉산데르 이사크", "브루누 기마랑엥스": "브루누 기마랑이스", "황희천": "황희찬", "미토모 카오루": "미토마 가오루", "저로드 보웬": "제러드 보웬", "킬리안 엠바페": "킬리안 음바페", "비니시우스 주니어": "비니시우스 주니오르", "티보 쿠르투": "티보 쿠르투아", "라밍 야말레": "라민 야말", "페드루 곤살레스": "페드리", "마르크 테르 슈테겐": "마르크안드레 테어 슈테겐", "로베르트 레반도프스": "로베르트 레반도프스키", "앙투안 그리즈망": "앙투안 그리에즈만", "쿠보 타케후사": "쿠보 다케후사", "헤리 케인": "해리 케인", "김민제": "김민재", "자말 무지알라": "자말 무시알라", "율리앙 브란트": "율리안 브란트", "오마르 마르무즈": "오마르 마르무시", "정우연": "정우영", "이재선": "이재성", "라우타루 마르티네스": "라우타로 마르티네스", "니콜라 바렐로": "니콜로 바렐라", "얀 좀메르": "얀 좀머", "두샨 블라호비츠": "두샨 블라호비치", "케빈 더 브라윈": "케빈 더 브라위너", "로멜 루카쿠": "로멜루 루카쿠", "파울로 디발레": "파울로 디발라", "이강윤": "이강인", "우스만 뎀벨": "우스만 뎀벨레", "잔루이지 도나룸마": "잔루이지 돈나룸마", "메이슨 그린우즈": "메이슨 그린우드", "알렉상드르 라카제": "알렉상드르 라카제트", "페드루 곤살비스": "페드루 곤살베스", "크리스티앙 호나우도": "크리스티아누 호날두", "사디오 마니": "사디오 마네", "네이마리뉴": "네이마르", "칼리도 쿨리바리": "칼리두 쿨리발리", "리야드 마흐리즈": "리야드 마레즈", "카림 벤제맘": "카림 벤제마", "은골로 캉데": "엔골로 캉테", "오사쿠 유야": "오사코 유야", "세르게이 밀린코비치": "세르게이 밀린코비치사비치", "플로리안 비르트": "플로리안 비르츠", "필 포덴": "필 포든", "브루누 페르난드스": "브루누 페르난데스", "니코 윌리엄즈": "니코 윌리엄스", "훌리안 알바레즈": "훌리안 알바레스", "알레한드로 그리말디": "알레한드로 그리말도", "뤼크 더 용": "뤼크 더용", "비치냐": "비티냐", "알리송 베커": "알리송 베케르", "버질 판 다이크": "버질 판다이크"};
@@ -883,7 +883,7 @@ function makePrem(){if(S.prem&&S.prem.w===S.week&&S.prem.s===S.season)return S.p
 function autoStyle(){const P=makePrem(),o=clubOf(P.opp);S.xi=null;let xi=myXI(),L=lines(xi,S.form),oxi=autoXI(o.id,oForm(o),false),OL=lines(oxi,oForm(o));
  const gap=(L.att+L.mid+L.def+L.gk-OL.att-OL.mid-OL.def-OL.gk)/4,st=recSty(gap,oTac(o));S.form=(S.sv&&FORMS.includes(S.sv.form))?S.sv.form:st.f;S.tac={...st.t};S.ment=st.m;S.xi=null}
 function autoScout(){if(S.week%3!==1)return;ensureScout();const c=(S.scout.cards||[]).find(x=>x.k==='b'&&x.price<=myC().bud*.7&&S.players[x.id]);if(!c)return;const r=buyAt(c.id,c.price,false);if(r&&r.ok&&r.pending)commitBuy(c.id,c.price);S.scout.cards=S.scout.cards.filter(x=>x!==c)}
-function autoPlay(){try{autoScout()}catch(e){}makePrem();try{autoStyle()}catch(e){}const m=newMatch(true);let g=0;while(!m.done&&g++<200)stepMinute(m);return settle(m)}
+function autoPlay(){makePrem();try{autoStyle()}catch(e){}const m=newMatch(true);let g=0;while(!m.done&&g++<200)stepMinute(m);return settle(m)}
 
 /* ===== 시즌 종료 ===== */
 const RN=['16강','8강','4강','결승','우승'];
@@ -1414,7 +1414,7 @@ function crash(err){try{console.error(err);layer.classList.remove('on');layer.in
 window.addEventListener('error',e=>{if(S)crash(e.error||e.message)});
 document.addEventListener('change',e=>{if(e.target.id==='mkmin'){MK.min=e.target.value;render()}if(e.target.id==='mkmax'){MK.max=e.target.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='nm')CF.name=e.target.value});
-window.__g.api={NW,myEv,runSlot,skipIdle,checkGoals,makePrem,newMatch,stepMinute,settle,autoPlay,seasonEnd,offersFor,newSeason,takeJob,sorted,market:marketList,buyAt,sellAt,myXI,afterSeason,startNew,rebuild,progress,CLget:()=>CL};
+window.__g.api={FSL,NW,myEv,runSlot,skipIdle,checkGoals,makePrem,newMatch,stepMinute,settle,autoPlay,seasonEnd,offersFor,newSeason,takeJob,sorted,market:marketList,buyAt,sellAt,myXI,afterSeason,startNew,rebuild,progress,CLget:()=>CL};
 Object.assign(ACT,{rank:()=>showRank(),donate:()=>showDonate(),notice:()=>showNotice(),guide:()=>showGuide(),settings:()=>showSettings(),shut:()=>closeSheet(),
  link:(d)=>{if(/^https:\/\//.test(d.u||''))window.open(d.u,'_blank','noopener')},
  tab2:(d)=>{closeSheet();tab=d.t;render()},totitle:()=>{closeSheet();showTitle()},
