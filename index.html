@@ -394,7 +394,7 @@ function genSquad(cid,s,reg){const cnt={GK:2,DF:7,MF:6,FW:5},st={GK:1,DF:4,MF:3,
  for(const pos of [G,D,M_,F])for(let i=0;i<cnt[pos];i++){const start=i<st[pos];genPlayer(cid,pos,s+gauss()*3.2-(start?0:7+Math.random()*2),start?ri(20,33):randAge(),reg)}}
 function xiAvg(cid){const x=autoXI(cid,'4-3-3',false);return x.reduce((a,p)=>a+(p?p.o:40),0)/11}
 const can=(p,s)=>p.p===s;
-const effp=(p,slot)=>{let e=p.o-(p.fi<70?(70-p.fi)*.12:0);if(p.p!==slot){if(p.p2===slot)e-=1.5;else e-=slot===G||p.p===G?45:35}return e};
+const effp=(p,slot)=>{let e=p.o;if(p.p!==slot){if(p.p2===slot)e-=1.5;else e-=slot===G||p.p===G?45:35}return e};
 /* 보조 포지션: 플레이 스타일에 맞춰 정해요 */
 const SECR={DF:['MF'],FW:['MF'],MF:['DF','FW']};
 function pickSec(p){return null;if(p.p===G)return null;const L=SECR[p.p];if(p.p===M_){const r=p.ps||'';return /dm|bb|ds|df|cm/.test(r)?D:/am|wg|pm|fa|gs/.test(r)?F:((hash('p2'+p.id)>>>0)%2?F:D)}return L[0]}
@@ -1263,7 +1263,7 @@ function showLive(ht,keep){const m=M,sd=m.my,sl=FSL[sd.form];recalc(m);const h=m
  sheet(`<h2>${ht?'하프타임':'전술·교체'}</h2><div class="sub">${m.min}분 · ${h} - ${a} · 교체 ${5-sd.subs}번 남음</div>
  <div class="card"><div class="sm mut" style="margin-bottom:8px">코치 조언: ${tip}</div><div class="hs" style="margin-bottom:8px">${STY.map((s,i)=>`<button class="chip xs" data-act="lsty" data-i="${i}">${s.ic} ${s.k}</button>`).join('')}</div><div class="chips">${Object.keys(MENT).map(k=>`<button class="chip ${sd.ment===k?'on':''}" data-act="lment" data-k="${k}">${MENT[k].n}</button>`).join('')}</div><div class="sep"></div>${tacRows(sd.tac,'ltac')}</div>
  <div class="card"><h3>출전 선수</h3>${sd.xi.map((p,i)=>{if(sd.off.has(i))return `<div class="pr">${ptag(sl[i])}<span class="nmx"><b>${esc(p.n)}</b><span>퇴장</span></span></div>`;
-  const e=effp(p,sl[i])-Math.max(0,(m.min-Math.max(55,sd.tin[i]+20))*.055*(1+(100-p.fi)/100));
+  const e=effp(p,sl[i]);
   return `<button class="pr" data-act="lsub" data-i="${i}">${ptag(sl[i])}<span class="nmx"><b>${esc(p.n)}</b><span>${sd.hurt.has(i)?'부상 중 · ':''}컨디션 ${Math.round(p.fi)}</span></span>${ovb(e)}<span class="tag">교체</span></button>`}).join('')}</div>
  <button class="btn pri block" data-act="closelive">${ht?'후반 시작':'경기 계속'}</button>`,keep)}
 function showLiveSub(i){const m=M,sd=m.my,sl=FSL[sd.form];const c0=sd.bench.filter(p=>p.inj<=0),c=(c0.some(p=>can(p,sl[i]))?c0.filter(p=>can(p,sl[i])):c0).sort((a,b)=>effp(b,sl[i])-effp(a,sl[i]));
