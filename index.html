@@ -453,14 +453,16 @@ function buildCal(lk){const N=LGN[lk],cal=[],ev={};
  const put=(k,fr)=>fr.forEach((f,rd)=>{const at=Math.min(N,Math.max(1,Math.ceil(N*f)));(ev[at]=ev[at]||[]).push({t:'C',k,rd})});
  put('DC',[.16,.37,.6,.9]);if(CUPN[lk][1])put('LC',[.1,.28,.5,.8]);
  if(S.sc&&S.sc[lk]&&CUPN[lk][2])cal.push({t:'C',k:'SC',rd:0});
+ if(!isLow(lk))UFR.forEach((f,i)=>{const at=Math.min(N,Math.max(1,Math.ceil(N*f)));(ev[at]=ev[at]||[]).push({t:'U',i})});
  for(let r=0;r<N;r++){cal.push({t:'L',r});(ev[r+1]||[]).forEach(e=>cal.push(e))}
  return cal}
 function cupName(lk,k){return k==='DC'?CUPN[lk][0]:k==='LC'?CUPN[lk][1]:CUPN[lk][2]}
-function evName(lk,e){if(e.t==='L')return LG[lk].n;return e.k==='SC'?cupName(lk,'SC'):cupName(lk,e.k)+' '+CRD[e.rd]}
+function evName(lk,e){if(e.t==='L')return LG[lk].n;if(e.t==='U')return uName(e.i);return e.k==='SC'?cupName(lk,'SC'):cupName(lk,e.k)+' '+CRD[e.rd]}
 function seasonSetup(){S.fix={};S.table={};S.cal={};S.cs={};S.cp={};S.cr={};
  for(const lk of LGK){const ids=Object.values(S.clubs).filter(c=>c.lg===lk).map(c=>c.id);S.fix[lk]=mkRounds(ids,LGN[lk]);S.cal[lk]=buildCal(lk);
   const seed=ids.slice().sort((a,b)=>S.clubs[b].s-S.clubs[a].s);S.cs[lk]={DC:{seed,al:seed.slice()},LC:{seed:seed.slice(),al:seed.slice()}};
   ids.forEach(id=>S.table[id]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0})}
+ uclSetup();
  S.week=1;S.prem=null;S.round=null;S.xi=null;S.mc=null;
  for(const p of Object.values(S.players)){p.fi=100;p.inj=0}skipIdle()}
 const NW=()=>S.cal&&S.cal[S.lg]?S.cal[S.lg].length:11;
@@ -470,6 +472,9 @@ function cupTies(lk,k,rd){const key=lk+k+rd;S.cp=S.cp||{};if(S.cp[key])return S.
  S.cp[key]=t;return t}
 function myEv(){const lk=S.lg,ev=S.cal&&S.cal[lk]&&S.cal[lk][S.week-1];if(!ev)return null;
  if(ev.t==='L'){const fx=S.fix[lk][ev.r].find(p=>p[0]===S.club||p[1]===S.club);return{ev,fx,name:LG[lk].n,cup:false}}
+ if(ev.t==='U'){const U=S.ucl;if(!U||U.s!==S.season||U.i!==ev.i)return{ev,fx:null,name:uName(ev.i),cup:false};const s=UST[ev.i],fx=uTies(ev.i).find(p=>p[0]===S.club||p[1]===S.club);if(!fx)return{ev,fx:null,name:uName(ev.i),cup:false};
+  let agg=null;if(s[1]==='2'){const g1=U.leg[fx[1]+'_'+fx[0]]||[0,0];agg=fx[1]===S.club?[g1[0],g1[1]]:[g1[1],g1[0]]}
+  return{ev,fx,name:uName(ev.i),cup:s==='F'||s[1]==='2',agg,ucl:true}}
  const fx=cupTies(lk,ev.k,ev.rd).find(p=>p[0]===S.club||p[1]===S.club);return{ev,fx,name:evName(lk,ev),cup:true}}
 function skipIdle(){let g=0;while(S.cal&&S.week<=NW()&&!(myEv()||{}).fx&&g++<60){runSlot(null);S.week++}}
 function finishRest(){let g=0,mx=0;for(const lk of LGK)mx=Math.max(mx,S.cal[lk].length);while(S.week<=mx&&g++<80){runSlot(null);S.week++}}
@@ -482,15 +487,54 @@ function upd(id,gf,ga){const t=S.table[id];t.p++;t.gf+=gf;t.ga+=ga;if(gf>ga){t.w
 function cupWinner(h,a,g,my){if(g[0]>g[1])return h;if(g[1]>g[0])return a;if(my&&my.pkw)return my.pkw;return Math.random()<.5+(S.clubs[h].s-S.clubs[a].s)*.012?h:a}
 function runSlot(my){S.round=[];
  for(const lk of LGK){const ev=S.cal[lk]&&S.cal[lk][S.week-1];if(!ev)continue;
-  if(ev.t==='L'){for(const [h,a] of S.fix[lk][ev.r]){let g;if(my&&!my.cup&&lk===S.lg&&(h===S.club||a===S.club))g=my.g;else g=quickGoals(h,a);
+  if(ev.t==='U'){if(lk===S.lg)uRun(my&&my.ucl?my:null)}
+  else if(ev.t==='L'){for(const [h,a] of S.fix[lk][ev.r]){let g;if(my&&!my.cup&&lk===S.lg&&(h===S.club||a===S.club))g=my.g;else g=quickGoals(h,a);
    upd(h,g[0],g[1]);upd(a,g[1],g[0]);if(lk===S.lg)S.round.push({h,a,hg:g[0],ag:g[1]})}}
   else{const ties=cupTies(lk,ev.k,ev.rd),win=[];
    for(const [h,a] of ties){const mine=my&&my.cup&&lk===S.lg&&(h===S.club||a===S.club);const g=mine?my.g:quickGoals(h,a);const w=cupWinner(h,a,g,mine?my:null);win.push(w);
     if(mine){const k=ev.k;S.cr[k]={rd:ev.rd,win:w===S.club,last:ev.rd===3||k==='SC'}}}
    if(ev.k!=='SC'){const st=S.cs[lk][ev.k];st.al=(ev.rd===0?st.seed.slice(0,4):[]).concat(win);if(ev.rd===3)st.champ=win[0]}
    else{S.scw=S.scw||{};S.scw[lk]=win[0]}}}}
+/* ===== 챔피언스컵: 36팀 리그 페이즈 → 플레이오프 → 16강~4강(홈·원정) → 결승(단판) ===== */
+const UQ={EN:5,ES:5,DE:4,IT:4,FR:4,NL:3,PT:3,KR:3,JP:3,SA:2};
+const UST=['L1','L2','L3','L4','L5','L6','L7','L8','P1','P2','R1','R2','Q1','Q2','S1','S2','F'];
+const UFR=[.08,.14,.2,.26,.32,.38,.46,.52,.58,.62,.68,.72,.78,.82,.88,.92,1];
+const UNM={P:'플레이오프',R:'16강',Q:'8강',S:'4강'};
+const RN2=['리그 페이즈 탈락','플레이오프 탈락','16강','8강','4강','준우승','우승'];
+function cupRes(r,v){return r<0||r==null?'출전 못함':((v===2?RN2:RN)[r]||'')}
+function uName(i){const s=UST[i];return '챔피언스컵 '+(s[0]==='L'?'리그 페이즈 '+s[1]+'차전':s==='F'?'결승':UNM[s[0]]+' '+s[1]+'차전')}
+function uclSetup(){let q=[];const Q=S.uclQ;
+ for(const lk in UQ){const pre=(Q&&Q[lk]||[]).filter(id=>S.clubs[id]&&S.clubs[id].lg===lk);
+  const pool=pre.concat(Object.values(S.clubs).filter(c=>c.lg===lk&&!pre.includes(c.id)).sort((a,b)=>b.s-a.s).map(c=>c.id));q.push(...pool.slice(0,UQ[lk]))}
+ q=[...new Set(q)].slice(0,36);const n=q.length,arr=shuf(q.slice()),rounds=[];
+ for(let r=0;r<8;r++){const pr=[];for(let i=0;i<n/2;i++){let a=arr[i],b=arr[n-1-i];if((r+i)%2)[a,b]=[b,a];pr.push([a,b])}rounds.push(pr);arr.splice(1,0,arr.pop())}
+ const tab={};q.forEach(id=>tab[id]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+ S.ucl={s:S.season,q,rounds,tab,i:0,ko:{},leg:{},kr:{},top:[],adv:[],myR:q.includes(S.club)?0:-1,champ:null,final:null}}
+function uOrd(){const U=S.ucl,T=U.tab;return U.q.slice().sort((a,b)=>{const x=T[a],y=T[b];return y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||S.clubs[b].s-S.clubs[a].s})}
+function uTies(i){const U=S.ucl,s=UST[i];if(s[0]==='L')return U.rounds[+s[1]-1];const st=s[0];
+ if(!U.ko[st]){let t=[];
+  if(st==='P'){const o=uOrd();for(let k=0;k<8;k++)t.push([o[23-k],o[8+k]])}
+  else if(st==='R'){const pw=shuf(U.adv.slice());for(let k=0;k<8;k++)t.push([pw[k],U.top[k]])}
+  else{const a=shuf(U.adv.slice());for(let k=0;k+1<a.length;k+=2)t.push([a[k],a[k+1]])}
+  U.ko[st]=t}
+ return s[1]==='2'?U.ko[st].map(([a,b])=>[b,a]):U.ko[st]}
+function uUpd(id,gf,ga){const t=S.ucl.tab[id];t.p++;t.gf+=gf;t.ga+=ga;if(gf>ga){t.w++;t.pts+=3}else if(gf===ga){t.d++;t.pts++}else t.l++}
+function uRun(my){const U=S.ucl;if(!U||U.s!==S.season||U.i>=UST.length)return;const i=U.i,s=UST[i],ties=uTies(i);
+ const G=(h,a)=>{const mine=my&&(h===S.club||a===S.club);return[mine?my.g:quickGoals(h,a),mine]};
+ if(s[0]==='L'){for(const [h,a] of ties){const [g]=G(h,a);uUpd(h,g[0],g[1]);uUpd(a,g[1],g[0])}
+  if(s==='L8'){const o=uOrd(),p=o.indexOf(S.club);U.top=o.slice(0,8);if(p>=0)U.myR=p<8?2:p<24?1:0}}
+ else if(s[1]==='1'){for(const [h,a] of ties){const [g]=G(h,a);U.leg[h+'_'+a]=g}}
+ else{const win=[],kr=[];
+  for(const [h,a] of ties){const [g,mine]=G(h,a);let w,l1=null;
+   if(s==='F')w=cupWinner(h,a,g,mine?my:null);
+   else{l1=U.leg[a+'_'+h]||[0,0];const ah=g[0]+l1[1],aa=g[1]+l1[0];w=ah>aa?h:aa>ah?a:(mine&&my.pkw?my.pkw:(Math.random()<.5+(S.clubs[h].s-S.clubs[a].s)*.012?h:a))}
+   win.push(w);kr.push({h,a,g,l1,w});
+   if(h===S.club||a===S.club){const st=s[0];if(w===S.club)U.myR=st==='P'?2:st==='R'?3:st==='Q'?4:st==='S'?5:6}}
+  U.kr[s[0]]=kr;U.adv=win;if(s==='F'){U.champ=win[0];U.final=ties[0].slice()}}
+ U.i++}
+function uFinish(){if(!S.ucl||S.ucl.s!==S.season)uclSetup();let g=0;while(S.ucl.i<UST.length&&g++<30)uRun(null);const U=S.ucl;return{champ:U.champ,final:U.final,myR:U.myR,v:2}}
 function applyRound(my){runSlot(my?{g:my,cup:false}:null)}
-const ACH=[['kr','K리그 우승','K리그 정상에 오름'],['cup','챔피언스컵 우승','시즌 말 챔피언스컵 정상에 오름'],['eu','유럽 진출','유럽 리그 팀의 감독이 됨'],['eul','유럽 리그 우승','유럽 리그에서 우승'],['t2','리그 3회 우승','통산 리그 우승 3회'],['w100','통산 150승','감독으로 통산 150승'],['dcup','국내컵 2회 우승','FA컵 같은 국내 컵 대회 통산 2회 우승']];
+const ACH=[['kr','K리그 우승','K리그 정상에 오름'],['cup','챔피언스컵 우승','챔피언스컵 정상에 오름'],['eu','유럽 진출','유럽 리그 팀의 감독이 됨'],['eul','유럽 리그 우승','유럽 리그에서 우승'],['t2','리그 3회 우승','통산 리그 우승 3회'],['w100','통산 150승','감독으로 통산 150승'],['dcup','국내컵 2회 우승','FA컵 같은 국내 컵 대회 통산 2회 우승']];
 const EUL=['EN','ES','DE','IT','FR','NL','PT'];
 function checkGoals(){if(!S)return;S.ach=S.ach||{};const H=S.hist||[],ok={kr:H.some(h=>h.title&&h.lg==='KR'),cup:(S.career.cups||0)>=1,eu:EUL.includes(S.lg)||H.some(h=>EUL.includes(h.lg)),eul:H.some(h=>h.title&&EUL.includes(h.lg)),t2:(S.career.lt||0)>=3,w100:(S.rec.w||0)>=150,dcup:(S.career.dom||0)>=2};
  if(S.gv!==2){for(const k in ok)if(!ok[k])delete S.ach[k];S.gv=2}
@@ -885,8 +929,8 @@ function startNew(){S={clubs:{},players:{}};initWorld();
 
 /* ===== 경기 후 정산 ===== */
 function settle(m){const P=S.prem,home=P.home;
- let pk=null;if(P.cup&&m.me===m.o){const pw=Math.random()<.5+(myC().s-clubOf(P.opp).s)*.012;pk={won:pw}}
- runSlot({g:home?[m.me,m.o]:[m.o,m.me],cup:!!P.cup,pkw:pk?(pk.won?S.club:P.opp):null});
+ let pk=null;if(P.cup&&(P.agg?m.me+P.agg[0]===m.o+P.agg[1]:m.me===m.o)){const pw=Math.random()<.5+(myC().s-clubOf(P.opp).s)*.012;pk={won:pw}}
+ runSlot({g:home?[m.me,m.o]:[m.o,m.me],cup:!!P.cup,ucl:!!P.ucl,pkw:pk?(pk.won?S.club:P.opp):null});
  const res=m.me>m.o?'승':m.me<m.o?'패':'무';if(res==='승')S.rec.w++;else if(res==='무')S.rec.d++;else S.rec.l++;
  if(res==='승'&&S.rec.w>=150)checkGoals();
  for(const id of m.played){const p=S.players[id];if(!p)continue;const mn=m.mn[id]||[0,90];p.ap++;if(m.st[id]){p.g+=m.st[id].g;p.as+=m.st[id].a}
@@ -899,7 +943,7 @@ function settle(m){const P=S.prem,home=P.home;
  const sum={me:m.me,o:m.o,res,home,opp:P.opp,comp:P.name,pk,cup:!!P.cup,key:m.key.slice(),scorers,sh:m.sh.slice(),sot:m.sot.slice(),poss:Math.round(m.possN||50),
   mvp:(()=>{let b=null,bs=-1;for(const id in m.st){const x=m.st[id],sc=x.g*2+x.a;if(sc>bs){bs=sc;b=id}}return bs>0?S.players[b].n:''})()};
  S.lastSum=sum;S.week++;S.prem=null;skipIdle();save();return sum}
-function makePrem(){if(S.prem&&S.prem.w===S.week&&S.prem.s===S.season)return S.prem;const e=myEv(),fx=e.fx,home=fx[0]===S.club;S.prem={w:S.week,s:S.season,home,opp:home?fx[1]:fx[0],name:e.name,cup:e.cup};return S.prem}
+function makePrem(){if(S.prem&&S.prem.w===S.week&&S.prem.s===S.season)return S.prem;const e=myEv(),fx=e.fx,home=fx[0]===S.club;S.prem={w:S.week,s:S.season,home,opp:home?fx[1]:fx[0],name:e.name,cup:e.cup,agg:e.agg||null,ucl:!!e.ucl};return S.prem}
 function autoStyle(){const P=makePrem(),o=clubOf(P.opp);S.xi=null;let xi=myXI(),L=lines(xi,S.form),oxi=autoXI(o.id,oForm(o),false),OL=lines(oxi,oForm(o));
  const gap=(L.att+L.mid+L.def+L.gk-OL.att-OL.mid-OL.def-OL.gk)/4,st=recSty(gap,oTac(o));S.form=(S.sv&&FORMS.includes(S.sv.form))?S.sv.form:st.f;S.tac={...st.t};S.ment=st.m;S.xi=null}
 function autoScout(){if(S.week%3!==1)return;ensureScout();const c=(S.scout.cards||[]).find(x=>x.k==='b'&&x.price<=myC().bud*.7&&S.players[x.id]);if(!c)return;const r=buyAt(c.id,c.price,false);if(r&&r.ok&&r.pending)commitBuy(c.id,c.price);S.scout.cards=S.scout.cards.filter(x=>x!==c)}
@@ -928,19 +972,20 @@ function progress(){const ret=[];
  const me=myC();me.s=Math.round(xiAvg(me.id)*10)/10;
  for(let i=0;i<2;i++){const np=genPlayer(me.id,pick([D,M_,F,F,G].slice(0,4)),me.s-14+gauss()*3,17,LG[me.lg].reg);np.pt=ri(72,90)}rebuild()}
 function seasonEnd(){finishRest();const lk=S.lg,order=sorted(lk),pos=order.indexOf(S.club)+1,c=myC();
- const cup=runCup(),cupWin=cup.champ===S.club,title=pos===1;
+ const cup=uFinish(),cupWin=cup.champ===S.club,title=pos===1;
+ S.uclQ={};for(const l in UQ)S.uclQ[l]=sorted(l).slice(0,UQ[l]);
  const cupsE=[];for(const k of ['SC','DC','LC']){const nm=cupName(lk,k);if(!nm)continue;const r=S.cr&&S.cr[k];if(!r)continue;const w=r.win&&(r.last||(k!=='SC'&&r.rd===3));
   cupsE.push({n:nm,txt:w?'우승':r.win?CRD[r.rd]+' 통과':(k==='SC'?'준우승':CRD[r.rd]+' 탈락'),w});if(w&&k!=='SC'){S.career.dom=(S.career.dom||0)+1}}
  const domW=cupsE.filter(x=>x.w&&x.n!==CUPN[lk][2]).length;
  S.sc={};for(const l of LGK){const o=sorted(l),ch=o[0],cw=S.cs[l].DC.champ;if(CUPN[l][2])S.sc[l]=ch===cw||!cw?[ch,o[1]]:[ch,cw]}
  const low=isLow(lk),rel=!low&&pos>12-NRL,upg=low&&pos<=NRL;
  const d=S.tgt-pos;const confD=clamp(d*6,-20,18)+(title?10:0)-(pos>=11?10:0)-(rel?18:0)+(upg?8:0);S.conf=clamp(S.conf+confD,0,100);
- const repD=Math.round(clamp(d*3,-5,9)+(title?10:0)+(cupWin?9:cup.myR>=3?3:0)+2+Math.min(domW*2,4));S.rep=clamp(S.rep+repD,10,100);
+ const repD=Math.round(clamp(d*3,-5,9)+(title?10:0)+(cupWin?9:cup.myR>=4?3:0)+2+Math.min(domW*2,4));S.rep=clamp(S.rep+repD,10,100);
  const cb=clubBase(c.lg,c.s),inc=Math.round(cb*(.45+(title?.35:pos<=3?.15:0)+(cupWin?.4:0))*100)/100;c.bud=Math.round((c.bud+inc)*100)/100;
   if(title&&!low)S.career.lt=(S.career.lt||0)+1;
  if(cupWin)S.career.cups++;
- const t=S.table[S.club],g0=goalsDone();S.hist.push({y:S.season,club:c.n,lg:lk,pos,pts:t.pts,cup:cup.myR,title,cw:cupWin});checkGoals();
- const tw=LTW[lk]||1,mpR=Math.max(0,Math.round(tw*((13-pos)*4+(title?32:0)+(upg?16:0)-(rel?12:0))+(cupWin?50:Math.max(0,cup.myR)*8)+domW*14+(goalsDone()-g0)*30)),trN=(title&&!low?1:0)+(cupWin?1:0)+domW,MP={...addMP(mpR,trN),pts:mpR};S.cmp=(S.cmp||0)+mpR;
+ const t=S.table[S.club],g0=goalsDone();S.hist.push({y:S.season,club:c.n,lg:lk,pos,pts:t.pts,cup:cup.myR,cv:2,title,cw:cupWin});checkGoals();
+ const tw=LTW[lk]||1,mpR=Math.max(0,Math.round(tw*((13-pos)*4+(title?32:0)+(upg?16:0)-(rel?12:0))+(cupWin?50:Math.max(0,cup.myR-1)*7)+domW*14+(goalsDone()-g0)*30)),trN=(title&&!low?1:0)+(cupWin?1:0)+domW,MP={...addMP(mpR,trN),pts:mpR};S.cmp=(S.cmp||0)+mpR;
  const sacked=S.conf<=15;S.se={pos,tgt:S.tgt,title,rel,upg,cup,cupWin,cupsE,confD,repD,inc,sacked,mp:MP,t:{...t},w:S.rec.w};save();showSE1()}
 const LTW={KR:.7,JP:.8,SA:.85,EN:1.6,ES:1.4,DE:1.3,IT:1.3,FR:1.2,NL:1,PT:.95};for(const k of LGT)LTW[k+'2']=LTW[k]*.5;
 function loadProf(){const z={pts:0,tr:0,wkW:0,wk:0};try{const o=JSON.parse(localStorage.getItem('k2prof'));if(!o||typeof o!=='object')return z;const n=k=>Math.max(0,Math.min(1e7,+o[k]||0));return{pts:n('pts'),tr:n('tr'),wkW:n('wkW'),wk:n('wk'),name:o.name?SAFE(o.name).slice(0,12):undefined}}catch(e){return z}}
@@ -1186,12 +1231,12 @@ function showPlayer(id){const p=S.players[id];if(!p)return;const mine=p.c===S.cl
 
 /* ===== 리그 ===== */
 let LV=null;
-function vLeague(){const lk=LV||S.lg,ord=sorted(lk);const low=isLow(lk),top=low?NRL:['EN','ES','DE','IT','FR'].includes(lk)?2:1;
+function vLeague(){const lk=LV||S.lg,ord=sorted(lk);if(lk==='UCL')return vUCL();const low=isLow(lk),top=low?NRL:(UQ[lk]||1);
  const rows=ord.map((id,i)=>{const r=S.table[id],c=clubOf(id),gd=r.gf-r.ga;const cls=i<top?'up':(!low&&i>=12-NRL)?'dn':'';
   return `<tr class="${id===S.club?'me':''}" data-act="club" data-id="${id}" style="cursor:pointer"><td class="pos ${cls}">${i+1}</td><td style="text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:104px">${crest(c,18)} <span style="vertical-align:4px">${c.n}</span></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${gd>0?'+':''}${gd}</td><td><b>${r.pts}</b></td></tr>`}).join('');
  const rd=lk===S.lg?(S.round||[]).map(x=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid #24252b;font-size:13px"><span class="grow" style="text-align:right">${clubOf(x.h).n}</span><b style="min-width:54px;text-align:center">${x.hg} - ${x.ag}</b><span class="grow">${clubOf(x.a).n}</span></div>`).join(''):'';
- const cup=S.cupLast?`<div class="card"><h3>지난 시즌 챔피언스컵</h3><div class="row">${crest(clubOf(S.cupLast.champ),30)}<b>${clubOf(S.cupLast.champ).n}</b><span class="tag w">우승</span></div><div class="sm mut" style="margin-top:8px">${S.cupLast.myR<0?'우리 팀은 출전하지 못했어요.':'우리 팀 성적: '+RN[S.cupLast.myR]}</div></div>`:'';
- return `<div class="hs">${LGK.map(k=>`<button class="chip xs ${k===lk?'on':''}" data-act="lv" data-k="${k}">${LG[k].n}</button>`).join('')}</div>
+ const cup=S.cupLast?`<div class="card"><h3>지난 시즌 챔피언스컵</h3><div class="row">${crest(clubOf(S.cupLast.champ),30)}<b>${clubOf(S.cupLast.champ).n}</b><span class="tag w">우승</span></div><div class="sm mut" style="margin-top:8px">${S.cupLast.myR<0?'우리 팀은 출전하지 못했어요.':'우리 팀 성적: '+cupRes(S.cupLast.myR,S.cupLast.v)}</div></div>`:'';
+ return `<div class="hs"><button class="chip xs" data-act="lv" data-k="UCL">🏆 챔피언스컵</button>${LGK.map(k=>`<button class="chip xs ${k===lk?'on':''}" data-act="lv" data-k="${k}">${LG[k].n}</button>`).join('')}</div>
  <div class="card" style="padding:12px 8px"><h3 style="padding:0 6px"><em>${LG[lk].n}</em><span>${S.table[ord[0]].p}/${LGN[lk]} 경기 후</span></h3><table style="font-size:12px;width:100%;text-align:center;border-collapse:collapse"><thead><tr class="mut"><th>#</th><th style="text-align:left">팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득</th><th>실</th><th>득실</th><th>승점</th></tr></thead><tbody>${rows}</tbody></table>
  <div class="sm mut" style="margin:10px 6px 0"><span style="color:var(--good)">▌</span> ${low?'1부 승격':'챔피언스컵 진출권'} &nbsp; ${low?'':'<span style="color:var(--bad)">▌</span> 강등권 &nbsp; '}팀을 누르면 스쿼드를 볼 수 있어요</div></div>
  ${rd?`<div class="card"><h3>지난 라운드 결과</h3>${rd}</div>`:''}${cup}`}
@@ -1203,7 +1248,20 @@ function showClub(id){const c=clubOf(id),ord=sorted(c.lg),pos=ord.indexOf(id)+1,
  ${[G,D,M_,F].map(pp=>`<div class="card"><h3>${{GK:'골키퍼',DF:'수비수',MF:'미드필더',FW:'공격수'}[pp]} <em>${g(pp).length}명</em></h3>${g(pp).map(p=>mrow(p)).join('')}</div>`).join('')}
  <button class="btn ghost block" data-act="closesheet">닫기</button>`)}
 /* ===== 커리어 ===== */
-function vCareer(){const r=S.rec,h=S.hist.slice().reverse().map(x=>`<div class="ar" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #24252b;font-size:13px"><span class="grow"><b>${x.y}시즌</b> · ${esc(x.club)}<br><span class="mut sm">${LG[x.lg].n} ${x.pos}위 · 승점 ${x.pts}${x.cup>=0?' · 챔피언스컵 '+RN[x.cup]:''}</span></span>${x.title?'<span class="tag w">우승</span>':''}${x.cw?' <span class="tag g">챔피언스컵</span>':''}</div>`).join('');
+function vUCL(){const U=S.ucl;const chips=`<div class="hs"><button class="chip xs on" data-act="lv" data-k="UCL">🏆 챔피언스컵</button>${LGK.map(k=>`<button class="chip xs" data-act="lv" data-k="${k}">${LG[k].n}</button>`).join('')}</div>`;
+ if(!U||U.s!==S.season)return chips+'<div class="card"><div class="mut">이번 시즌 챔피언스컵 정보가 없어요. 다음 시즌부터 새 방식으로 열려요.</div></div>';
+ const st=U.i>=UST.length?'대회 종료':uName(U.i).replace('챔피언스컵 ','')+' 차례';
+ const nm=id=>esc(clubOf(id).n),o=uOrd();
+ const rows=o.map((id,k)=>{const r=U.tab[id],c=clubOf(id),gd=r.gf-r.ga,cl=k<8?'up':k<24?'mid':'dn';
+  return `<tr class="${id===S.club?'me':''}" data-act="club" data-id="${id}" style="cursor:pointer"><td class="pos ${cl}" style="${k>=8&&k<24?'color:var(--gold)':''}">${k+1}</td><td style="text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px">${crest(c,16)} <span style="vertical-align:3px">${esc(c.n)}</span></td><td class="mut">${LG[c.lg].n.slice(0,4)}</td><td>${r.p}</td><td>${gd>0?'+':''}${gd}</td><td><b>${r.pts}</b></td></tr>`}).join('');
+ const KN={P:'플레이오프',R:'16강',Q:'8강',S:'4강',F:'결승'};
+ const ko=['F','S','Q','R','P'].filter(k=>U.kr[k]).map(k=>`<div class="card"><h3>${KN[k]}</h3>${U.kr[k].map(x=>{const one=!x.l1;const A=one?x.g[0]:x.g[1]+x.l1[0],B=one?x.g[1]:x.g[0]+x.l1[1];const L=one?x.h:x.a,R=one?x.a:x.h;
+  return `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #24252b;font-size:13px"><span class="grow" style="text-align:right;${x.w===L?'font-weight:900':'color:var(--mut)'}">${nm(L)}</span><b style="min-width:64px;text-align:center">${A} - ${B}</b><span class="grow" style="${x.w===R?'font-weight:900':'color:var(--mut)'}">${nm(R)}</span></div>`}).join('')}${k==='F'?'':'<div class="sm mut" style="margin-top:6px">홈·원정 합계 · 동률이면 승부차기</div>'}</div>`).join('');
+ const champ=U.champ?`<div class="card c">${crest(clubOf(U.champ),56)}<div style="font-weight:900;margin-top:6px">${nm(U.champ)}</div><div class="mut sm">챔피언스컵 우승</div></div>`:'';
+ return chips+champ+`<div class="card"><h3><em>챔피언스컵</em><span>${st}</span></h3><div class="sm mut">우리 팀: ${U.myR<0?'출전하지 못해요':U.i>=UST.length?cupRes(U.myR,2):U.i<8?'리그 페이즈 진행 중':'생존 중'}</div></div>`+ko+
+ `<div class="card" style="padding:12px 8px"><h3 style="padding:0 6px"><em>리그 페이즈</em><span>${Math.min(U.i,8)}/8 경기 후</span></h3><table style="font-size:12px;width:100%;text-align:center;border-collapse:collapse"><thead><tr class="mut"><th>#</th><th style="text-align:left">팀</th><th>리그</th><th>경기</th><th>득실</th><th>승점</th></tr></thead><tbody>${rows}</tbody></table>
+ <div class="sm mut" style="margin:10px 6px 0"><span style="color:var(--good)">▌</span> 1~8위 16강 직행 &nbsp; <span style="color:var(--gold)">▌</span> 9~24위 플레이오프 &nbsp; <span style="color:var(--bad)">▌</span> 25위~ 탈락</div></div>`}
+function vCareer(){const r=S.rec,h=S.hist.slice().reverse().map(x=>`<div class="ar" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #24252b;font-size:13px"><span class="grow"><b>${x.y}시즌</b> · ${esc(x.club)}<br><span class="mut sm">${LG[x.lg].n} ${x.pos}위 · 승점 ${x.pts}${x.cup>=0?' · 챔피언스컵 '+cupRes(x.cup,x.cv):''}</span></span>${x.title?'<span class="tag w">우승</span>':''}${x.cw?' <span class="tag g">챔피언스컵</span>':''}</div>`).join('');
  return `<div class="card"><div class="row"><div class="grow"><div style="font-size:18px;font-weight:900">${esc(S.name)} 감독</div><div class="sm mut">${myC().n} · ${S.season}번째 시즌</div></div><div style="text-align:right"><div style="font-size:18px;color:var(--gold)">${stars(S.rep)}</div><div class="sm mut">감독 OVR <b style="color:var(--tx)">${mgrOvr(profNow().pts)}</b></div></div></div>
  <div class="sep"></div><div class="grid4"><div class="tile"><b>${r.w}</b><span>승</span></div><div class="tile"><b>${r.d}</b><span>무</span></div><div class="tile"><b>${r.l}</b><span>패</span></div><div class="tile"><b style="color:var(--gold)">${S.career.lt||0}</b><span>리그 우승</span></div></div>
  <div class="row" style="justify-content:space-between;margin-top:10px"><span class="mut sm">챔피언스컵 우승</span><b>${S.career.cups}회</b></div></div>
@@ -1230,7 +1288,7 @@ function showPrem(keep){const P=makePrem(),c=myC(),o=clubOf(P.opp),xi=myXI(),sl=
  const cmp=(l,a,b)=>{const t=a+b||1;return `<div class="vs"><b>${Math.round(a)}</b><div><div class="sm c mut" style="margin-bottom:3px">${l}</div><div class="vsb"><i style="width:${a/t*100}%;background:var(--acc)"></i><i style="width:${b/t*100}%;background:var(--bad)"></i></div></div><b>${Math.round(b)}</b></div>`};
  const sel=BSEL>=0?xi[BSEL]:null;const tn=tacName(T);
  const mine=L.att+L.mid+L.def+L.gk,theirs=OL.att+OL.mid+OL.def+OL.gk,gap=(mine-theirs)/4,rec=recSty(gap,U),cur=curSty();
- sheet(`<h2>${P.name} 경기 준비</h2><div class="sub">${P.home?'홈':'원정'}${P.cup?' · 토너먼트(무승부 시 승부차기)':''}</div>
+ sheet(`<h2>${P.name} 경기 준비</h2><div class="sub">${P.home?'홈':'원정'}${P.agg?' · 1차전 '+P.agg[0]+'-'+P.agg[1]+' · 합계 동률이면 승부차기':P.cup?' · 토너먼트(무승부 시 승부차기)':P.ucl?(P.name.includes('리그 페이즈')?' · 36팀 리그 페이즈':' · 홈·원정 1차전'):''}</div>
  <div class="card"><div class="row" style="justify-content:space-between"><div class="c" style="flex:1">${crest(c,44)}<div class="sm" style="margin-top:6px">${c.n}</div></div><b class="mut">VS</b><div class="c" style="flex:1">${crest(o,44)}<div class="sm" style="margin-top:6px">${o.n}</div></div></div>
  <div class="sep"></div>${cmp('공격',L.att,OL.att)}${cmp('중원',L.mid,OL.mid)}${cmp('수비',L.def,OL.def)}${cmp('골키퍼',L.gk,OL.gk)}
  <div class="sm mut" style="margin-top:8px">상대 스타일: <b style="color:var(--tx)">${U._k}</b> · ${TACD.press.n} ${TACD.press.o[U.press]} · ${TACD.line.n} ${TACD.line.o[U.line]} · ${TACD.style.o[U.style]}</div></div>
@@ -1314,9 +1372,9 @@ function showSE1(){const E=S.se,c=myC(),ok=E.pos<=E.tgt;
  ${E.sacked?'<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">이사회가 당신을 해임했어요.</b><div class="sm mut" style="margin-top:6px">새 팀을 찾아야 해요.</div></div>':''}
  <button class="btn pri block" data-act="se2">챔피언스컵 결과</button>`)}
 function showSE2(){const E=S.se,cp=E.cup;S.cupLast=cp;
- sheet(`<h2>챔피언스컵</h2><div class="sub">각 리그 상위팀 16개 팀이 겨뤘어요</div>
+ sheet(`<h2>챔피언스컵</h2><div class="sub">36개 팀 리그 페이즈 → 플레이오프 → 16강·8강·4강(홈·원정) → 단판 결승</div>${cp.final?`<div class="card"><div class="mut sm">결승</div><div class="row" style="justify-content:space-between;margin-top:6px"><b>${esc(clubOf(cp.final[0]).n)}</b><span class="mut">vs</span><b>${esc(clubOf(cp.final[1]).n)}</b></div></div>`:''}
  <div class="card c">${crest(clubOf(cp.champ),64)}<div style="font-size:18px;font-weight:900;margin-top:8px">${clubOf(cp.champ).n}</div><div class="mut sm">우승</div></div>
- <div class="card"><div class="row" style="justify-content:space-between"><span class="mut sm">우리 팀 성적</span><b>${cp.myR<0?'출전 못함':RN[cp.myR]}</b></div></div>
+ <div class="card"><div class="row" style="justify-content:space-between"><span class="mut sm">우리 팀 성적</span><b>${cupRes(cp.myR,cp.v)}</b></div></div>
  <button class="btn pri block" data-act="se3">${E.sacked?'새 팀 찾기':'감독 제안 보기'}</button>`)}
 function showSE3(){if(goalsDone()>=ACH.length){endCareer(true);return}if(S.season>=MAXS){endCareer(false);return}const E=S.se,off=offersFor();S.offs=off.map(o=>o.id);
  sheet(`<h2>${E.sacked?'새 일자리':'감독 제안'}</h2><div class="sub">감독 명성 ${stars(S.rep)} · 이 팀에서 계속하거나 새 팀으로 옮길 수 있어요</div>
@@ -1371,7 +1429,7 @@ function showDonate(){const D=SITE.donate,ok=D.no;
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 10px;font-size:21px">☕ 개발자에게 커피 사주기</h2><div class="mut" style="font-size:14px;line-height:1.65;padding-right:30px">즐겁게 즐기셨다면 커피 한 잔 값으로 응원해 주세요. 더 재밌는 시즌을 만드는 데 큰 힘이 돼요.</div>
  <div class="acct">${ok?`<small>${esc(D.bank)}${D.holder?' · '+esc(D.holder):''}</small><b>${esc(D.no)}</b>`:`<small>응원 계좌</small><b style="font-size:16px;color:var(--mut);letter-spacing:0">곧 준비돼요</b>`}</div>
  <button class="btn pri block" data-act="copyacc" ${ok?'':'disabled'}>계좌번호 복사하기</button></div>`)}
-function showNotice(){const N=[['12.16','리그 경기 수와 컵 대회 추가','리그별 실제 경기 수(34~38경기)로 시즌이 길어졌고, 국내컵·리그컵·슈퍼컵이 일정에 들어왔어요.'],['12.16','커리어 목표 7개와 엔딩','챔피언스컵 우승, 유럽 진출 등 7개 목표를 모두 달성하면 커리어가 끝나요.'],['12.16','스카우터 시스템','이적시장 대신 스카우터가 추천하는 선수를 승인·거절해서 영입해요.'],['12.15','주요 구단 로스터','주요 구단 선수 이름을 실제와 비슷하게 채웠어요. 나머지는 계속 채우는 중이에요.']];
+function showNotice(){const N=[['12.18','챔피언스컵이 진짜 챔스처럼','36개 팀 리그 페이즈 8경기 → 플레이오프 → 16강·8강·4강 홈·원정 → 단판 결승. 시즌 중에 내 팀이 직접 경기를 치르고, 리그 탭에서 순위표와 대진을 볼 수 있어요.'],['12.16','리그 경기 수와 컵 대회 추가','리그별 실제 경기 수(34~38경기)로 시즌이 길어졌고, 국내컵·리그컵·슈퍼컵이 일정에 들어왔어요.'],['12.16','커리어 목표 7개와 엔딩','챔피언스컵 우승, 유럽 진출 등 7개 목표를 모두 달성하면 커리어가 끝나요.'],['12.16','스카우터 시스템','이적시장 대신 스카우터가 추천하는 선수를 승인·거절해서 영입해요.'],['12.15','주요 구단 로스터','주요 구단 선수 이름을 실제와 비슷하게 채웠어요. 나머지는 계속 채우는 중이에요.']];
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">공지</h2>${N.map(n=>`<div class="nt"><div class="d">${n[0]}</div><b>${n[1]}</b><p>${n[2]}</p></div>`).join('')}</div>`)}
 function showGuide(){sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">게임 가이드</h2>
  ${[['경기','홈에서 경기 준비를 누르면 스타일 카드 하나로 전술을 정해요. ⚡로 빠르게 넘길 수도 있어요.'],['스쿼드','전술판에서 선수를 눌러 자리를 바꿔요. 선수는 자기 포지션에서만 뛸 수 있어요. 추천 포메이션(⭐)으로 한 번에 저장할 수도 있어요.'],['스카우트','스카우터가 추천하는 선수를 보고 승인하거나 거절해요. 예산 안에서만 영입돼요.'],['시즌','리그와 컵 대회를 치르고, 시즌이 끝나면 목표 달성 여부로 이사회 신뢰가 바뀌어요.'],['목표','커리어 7개 목표를 모두 달성하면 엔딩이에요. 신뢰가 바닥이면 해임돼요.']].map(x=>`<div class="nt"><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div>`)}
