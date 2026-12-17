@@ -471,9 +471,10 @@ function runSlot(my){S.round=[];
    if(ev.k!=='SC'){const st=S.cs[lk][ev.k];st.al=(ev.rd===0?st.seed.slice(0,4):[]).concat(win);if(ev.rd===3)st.champ=win[0]}
    else{S.scw=S.scw||{};S.scw[lk]=win[0]}}}}
 function applyRound(my){runSlot(my?{g:my,cup:false}:null)}
-const ACH=[['kr','K리그 우승','K리그 정상에 오름'],['cup','챔피언스컵 4강 진출','챔피언스컵에서 4강 이상 진출'],['eu','유럽 진출','유럽 리그 팀의 감독이 됨'],['eul','유럽 리그 우승','유럽 리그에서 우승'],['t2','리그 2회 우승','통산 리그 우승 2회'],['w100','통산 100승','감독으로 통산 100승'],['dcup','국내컵 우승','FA컵 같은 국내 컵 대회 우승']];
+const ACH=[['kr','K리그 우승','K리그 정상에 오름'],['cup','챔피언스컵 우승','시즌 말 챔피언스컵 정상에 오름'],['eu','유럽 진출','유럽 리그 팀의 감독이 됨'],['eul','유럽 리그 우승','유럽 리그에서 우승'],['t2','리그 3회 우승','통산 리그 우승 3회'],['w100','통산 150승','감독으로 통산 150승'],['dcup','국내컵 2회 우승','FA컵 같은 국내 컵 대회 통산 2회 우승']];
 const EUL=['EN','ES','DE','IT','FR','NL','PT'];
-function checkGoals(){if(!S)return;S.ach=S.ach||{};const H=S.hist||[],ok={kr:H.some(h=>h.title&&h.lg==='KR'),cup:(S.career.cups||0)>=1||H.some(h=>(h.cup||0)>=2),eu:EUL.includes(S.lg)||H.some(h=>EUL.includes(h.lg)),eul:H.some(h=>h.title&&EUL.includes(h.lg)),t2:(S.career.lt||0)>=2,w100:(S.rec.w||0)>=100,dcup:(S.career.dom||0)>=1};
+function checkGoals(){if(!S)return;S.ach=S.ach||{};const H=S.hist||[],ok={kr:H.some(h=>h.title&&h.lg==='KR'),cup:(S.career.cups||0)>=1,eu:EUL.includes(S.lg)||H.some(h=>EUL.includes(h.lg)),eul:H.some(h=>h.title&&EUL.includes(h.lg)),t2:(S.career.lt||0)>=3,w100:(S.rec.w||0)>=150,dcup:(S.career.dom||0)>=2};
+ if(S.gv!==2){for(const k in ok)if(!ok[k])delete S.ach[k];S.gv=2}
  for(const k in ok)if(ok[k])unlock(k)}
 const goalsDone=()=>ACH.filter(a=>S.ach&&S.ach[a[0]]).length;
 function unlock(id){const a=ACH.find(x=>x[0]===id);if(!a||S.ach[id])return;S.ach[id]=S.season;toast('커리어 목표 달성: '+a[1]+' ('+goalsDone()+'/'+ACH.length+')')}
@@ -1083,12 +1084,13 @@ function vHome(){const c=myC(),me=myEv(),fx=me.fx,home=fx[0]===S.club,o=clubOf(h
 
 /* ===== 스쿼드 ===== */
 function prow(p,act='pl',extra=''){return `<button class="pr" data-act="${act}" data-id="${p.id}">${ptag(p.p)}<span class="nmx"><b>${esc(p.n)}</b><span>${p.a}세${p.p2?' · 보조 '+p.p2:''} · ${roleOf(p)[1]} · 한계 ${Math.round(p.pt)}${p.inj>0?' · 부상 '+p.inj+'주':''}${p.ap?` · ${p.ap}경기 ${p.g}골 ${p.as}도움`:''}</span></span>${p.inj>0?'<span class="tag r">부상</span>':fib(p)}${extra}${ovb(p.o)}</button>`}
+function recForm(cid){const V=FORMS.map(f=>{const xi=autoXI(cid,f,false);return[f,xi.reduce((a,p,i)=>a+(can(p,FSL[f][i])?p.o:p.o-30),0)]}),mx=Math.max(...V.map(v=>v[1])),ok=V.filter(v=>v[1]>=mx-4);const c=S.clubs[cid],h=(hash('rf'+(c?c.n:cid))>>>0);return ok[h%ok.length][0]}
 function vSquad(){const s=sq(S.club),xl=myXI(),xi=new Set(xl.map(p=>p.id));const O=['GK','DF','MF','FW'];const bench=s.filter(p=>!xi.has(p.id)).sort((a,b)=>O.indexOf(a.p)-O.indexOf(b.p)||b.o-a.o);
- const avg=Math.round(xl.reduce((a,p)=>a+p.o,0)/11),bd=boardSVG(xl,FSL[S.form],'sqs');
+ const RF=recForm(S.club),avg=Math.round(xl.reduce((a,p)=>a+p.o,0)/11),bd=boardSVG(xl,FSL[S.form],'sqs');
  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>선발 11명</b><span class="sm">${S.form} · 평균 <b>${avg}</b></span></div>${bd}
  <div class="sm mut" style="margin-top:8px">① 선수를 누르세요 ② 바꿀 선수를 고르세요. 끝!</div>
  ${(()=>{const ids=xl.map(p=>p.id).join(),same=S.sv&&S.sv.form===S.form&&S.sv.xi.join()===ids;return same?`<div class="row" style="gap:8px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.12)"><span class="grow sm"><b>📌 이 선발로 저장됨</b><br><span class="mut">경기·시즌 보내기에서도 이 선발로 뛰어요 (부상자는 자동 대체)</span></span><button class="chip xs" data-act="svoff">해제</button></div>`:`<button class="btn pri block" style="margin-top:10px" data-act="svon">📌 이 선발로 저장하기</button>${S.sv?'<div class="sm mut c" style="margin-top:6px">저장된 선발과 달라졌어요. 저장해야 계속 쓰여요.</div>':''}`})()}
- <div class="chips" style="margin-top:10px">${FORMS.map(f=>`<button class="chip xs ${S.form===f?'on':''}" data-act="sqform" data-k="${f}">${f}</button>`).join('')}</div></div>
+ <div class="chips" style="margin-top:10px">${FORMS.map(f=>`<button class="chip xs ${S.form===f?'on':''}" data-act="sqform" data-k="${f}">${f}${f===RF?' ⭐':''}</button>`).join('')}</div>${S.form!==RF?`<div class="row" style="gap:8px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(47,123,255,.12)"><span class="grow sm">⭐ 우리 팀 추천 포메이션 <b>${RF}</b><br><span class="mut">선수 구성에 가장 잘 맞아요</span></span><button class="chip xs on" data-act="recform" data-k="${RF}">이걸로 저장</button></div>`:`<div class="sm mut" style="margin-top:8px">⭐ 지금 포메이션(${RF})이 우리 팀 추천 포메이션이에요.</div>`}</div>
  <div class="card"><h3>교체 선수 <em>${bench.length}명</em><button class="lnk" data-act="sqauto">자동 배치</button></h3><div class="sm mut" style="margin-bottom:6px">선수를 누르면 들어갈 자리를 골라요.</div>${bench.map(p=>prow(p,'sqb','<span class="tag b">교체</span>')).join('')}</div>${loanCard()}`}
 function loanCard(){const l=Object.values(S.players).filter(p=>p.loan&&p.loan.f===S.club);return l.length?`<div class="card"><h3>임대 중 <em>${l.length}명</em></h3>${l.map(p=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span><b>${esc(p.n)}</b> <span class="mut sm">${p.a}세 · ${p.p} · ${p.o}</span></span><span class="tag">${clubOf(p.c).n}</span></div>`).join('')}<div class="sm mut">시즌이 끝나면 돌아와요. 임대에서 뛴 만큼 성장해요.</div></div>`:''}
 function sqSlot(i){const sl=FSL[S.form],xi=myXI(),cur=xi[i];const c=sq(S.club).filter(p=>!xi.some(q=>q.id===p.id)&&p.inj<=0&&can(p,sl[i])).sort((a,b)=>effp(b,sl[i])-effp(a,sl[i]));
@@ -1154,7 +1156,7 @@ function showOffer(id){const p=S.players[id],f=val(p),sell=p.c===S.club,bud=myC(
  <div style="height:8px"></div><button class="btn ghost block" data-act="pl" data-id="${id}">돌아가기</button>`,true)}
 function showOfferRes(r,id){sheet(`<h2>${r.ok?'성사!':'제안 결과'}</h2><div class="card c" style="padding:22px"><div style="font-size:42px">${r.ok?'🤝':'🙅'}</div><div style="margin-top:10px;font-weight:700">${esc(r.msg)}</div></div>${!r.ok&&!r.locked&&id?``:''}<button class="btn pri block" data-act="closesheet">닫기</button>`);if(r.ok)render()}
 function showPlayer(id){const p=S.players[id];if(!p)return;const mine=p.c===S.club,f=val(p),cl=clubOf(p.c);
- const act='';
+ const act=mine?'':(p.loan?'<div class="sm mut c" style="margin:8px 0">임대 중인 선수라 영입할 수 없어요.</div>':`<button class="btn pri block" style="margin:10px 0" data-act="mkoffer" data-id="${id}">💼 이적 제안하기</button>`);
  const A=attrs(p),top=A.slice().sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
  sheet(`<div class="row">${ptag(p.p)}<h2 style="margin:0">${esc(p.n)}</h2></div><div class="sub">${p.a}세 · 주 ${p.p}${p.p2?' · 보조 '+p.p2:''} · ${cl.n} · ${LG[cl.lg].n}</div>
  <div class="grid3"><div class="tile"><b style="color:${ac(p.o)}">${Math.round(p.o)}</b><span>현재 능력</span></div><div class="tile"><b>${Math.round(p.pt)}</b><span>성장 한계</span></div><div class="tile"><b style="font-size:16px">${fmt(f)}</b><span>선수 가치</span></div></div>
@@ -1175,9 +1177,9 @@ function vLeague(){const lk=LV||S.lg,ord=sorted(lk);const low=isLow(lk),top=low?
  <div class="sm mut" style="margin:10px 6px 0"><span style="color:var(--good)">▌</span> ${low?'1부 승격':'챔피언스컵 진출권'} &nbsp; ${low?'':'<span style="color:var(--bad)">▌</span> 강등권 &nbsp; '}팀을 누르면 스쿼드를 볼 수 있어요</div></div>
  ${rd?`<div class="card"><h3>지난 라운드 결과</h3>${rd}</div>`:''}${cup}`}
 function showClub(id){const c=clubOf(id),ord=sorted(c.lg),pos=ord.indexOf(id)+1,r=S.table[id],mine=id===S.club;
- const g=pos2=>sq(id).filter(p=>p.p===pos2).sort((a,b)=>b.o-a.o);const xi=autoXI(id,'4-3-3',false),avg=Math.round(xi.reduce((a,p)=>a+p.o,0)/11);
+ const g=pos2=>sq(id).filter(p=>p.p===pos2).sort((a,b)=>b.o-a.o);const rf=recForm(id),xi=autoXI(id,rf,false),avg=Math.round(xi.reduce((a,p)=>a+p.o,0)/11);
  const best=sq(id).slice().sort((a,b)=>b.o-a.o)[0];
- sheet(`<div class="row">${crest(c,48)}<div class="grow"><h2 style="margin:0">${c.n}</h2><div class="sub" style="margin:2px 0 0">${LG[c.lg].n} · ${pos}위 · 승점 ${r.pts}${mine?' · 내 팀':''}</div></div></div>
+ sheet(`<div class="row">${crest(c,48)}<div class="grow"><h2 style="margin:0">${c.n}</h2><div class="sub" style="margin:2px 0 0">${LG[c.lg].n} · ${pos}위 · 승점 ${r.pts}${mine?' · 내 팀':''} · 추천 ${rf}</div></div></div>
  <div class="grid3" style="margin-top:12px"><div class="tile"><b>${avg}</b><span>선발 평균</span></div><div class="tile"><b>${sq(id).length}</b><span>선수단</span></div><div class="tile"><b style="font-size:15px">${fmt(c.bud)}</b><span>예산</span></div></div>
  ${[G,D,M_,F].map(pp=>`<div class="card"><h3>${{GK:'골키퍼',DF:'수비수',MF:'미드필더',FW:'공격수'}[pp]} <em>${g(pp).length}명</em></h3>${g(pp).map(p=>mrow(p)).join('')}</div>`).join('')}
  <button class="btn ghost block" data-act="closesheet">닫기</button>`)}
@@ -1322,7 +1324,7 @@ function showRank(){const B=weekBoard(),top=B.rows.slice(0,30);
 const SITE={name:'K리그 감독에서 유럽 최정상 감독되기',donate:{bank:'',no:'',holder:''},insta:'https://instagram.com/sportsit_official',x:'',made:'조석형'};
 const IC={notice:'<svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10H4zM17 9a4 4 0 010 6"/></svg>',insta:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg>',gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>'};
 function icons(){return `<div class="ics"><button class="ib" data-act="notice" aria-label="공지">${IC.notice}<i class="dot"></i></button>${SITE.insta?`<button class="ib" data-act="link" data-u="${SITE.insta}" aria-label="인스타그램">${IC.insta}</button>`:''}${SITE.x?`<button class="ib" data-act="link" data-u="${SITE.x}" aria-label="X">${IC.x}</button>`:''}<button class="ib" data-act="settings" aria-label="설정">${IC.gear}</button></div>`}
-const STG=[['📋','K리그 팀의 감독으로 부임해요','K리그'],['🏆','K리그 정상에 올라요','우승'],['🌏','챔피언스컵 4강에 올라요','챔피언스컵'],['✈️','유럽 무대에 진출해요','유럽 진출'],['👑','마침내 전설의 감독이 돼요','전설']];
+const STG=[['📋','K리그 팀의 감독으로 부임해요','K리그'],['🏆','K리그 정상에 올라요','우승'],['🌏','챔피언스컵 정상에 올라요','챔피언스컵'],['✈️','유럽 무대에 진출해요','유럽 진출'],['👑','마침내 전설의 감독이 돼요','전설']];
 let STI=null;
 function stageTick(i){const ns=document.querySelectorAll('#road .rn');if(!ns.length){clearInterval(STI);STI=null;return}ns.forEach((e,k)=>{e.className='rn'+(k===i?' on':k<i?' past':'')});const l=$('#roadl');if(l)l.style.height=(i/(ns.length-1)*100)+'%'}
 function showTitle(){const sv=loadSave(),has=sv&&!sv.done;layer.classList.add('on');
@@ -1343,7 +1345,7 @@ function showDonate(){const D=SITE.donate,ok=D.no;
 function showNotice(){const N=[['12.16','리그 경기 수와 컵 대회 추가','리그별 실제 경기 수(34~38경기)로 시즌이 길어졌고, 국내컵·리그컵·슈퍼컵이 일정에 들어왔어요.'],['12.16','커리어 목표 7개와 엔딩','챔피언스컵 우승, 유럽 진출 등 7개 목표를 모두 달성하면 커리어가 끝나요.'],['12.16','스카우터 시스템','이적시장 대신 스카우터가 추천하는 선수를 승인·거절해서 영입해요.'],['12.15','주요 구단 로스터','주요 구단 선수 이름을 실제와 비슷하게 채웠어요. 나머지는 계속 채우는 중이에요.']];
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">공지</h2>${N.map(n=>`<div class="nt"><div class="d">${n[0]}</div><b>${n[1]}</b><p>${n[2]}</p></div>`).join('')}</div>`)}
 function showGuide(){sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">게임 가이드</h2>
- ${[['경기','홈에서 경기 준비를 누르면 스타일 카드 하나로 전술을 정해요. ⚡로 빠르게 넘길 수도 있어요.'],['스쿼드','전술판에서 선수를 눌러 자리를 바꿔요. 선수는 주·부 포지션에서만 뛸 수 있어요.'],['스카우트','스카우터가 추천하는 선수를 보고 승인하거나 거절해요. 예산 안에서만 영입돼요.'],['시즌','리그와 컵 대회를 치르고, 시즌이 끝나면 목표 달성 여부로 이사회 신뢰가 바뀌어요.'],['목표','커리어 7개 목표를 모두 달성하면 엔딩이에요. 신뢰가 바닥이면 해임돼요.']].map(x=>`<div class="nt"><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div>`)}
+ ${[['경기','홈에서 경기 준비를 누르면 스타일 카드 하나로 전술을 정해요. ⚡로 빠르게 넘길 수도 있어요.'],['스쿼드','전술판에서 선수를 눌러 자리를 바꿔요. 선수는 자기 포지션에서만 뛸 수 있어요. 추천 포메이션(⭐)으로 한 번에 저장할 수도 있어요.'],['스카우트','스카우터가 추천하는 선수를 보고 승인하거나 거절해요. 예산 안에서만 영입돼요.'],['시즌','리그와 컵 대회를 치르고, 시즌이 끝나면 목표 달성 여부로 이사회 신뢰가 바뀌어요.'],['목표','커리어 7개 목표를 모두 달성하면 엔딩이에요. 신뢰가 바닥이면 해임돼요.']].map(x=>`<div class="nt"><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div>`)}
 function showSettings(){const inG=!!S&&!layer.classList.contains('on');
  const R=(a,t,s,d)=>`<button class="mrow" data-act="${a}"${d||''}><span class="grow">${t}${s?`<span class="s">${s}</span>`:''}</span></button>`;
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">설정</h2>
@@ -1414,7 +1416,7 @@ function crash(err){try{console.error(err);layer.classList.remove('on');layer.in
 window.addEventListener('error',e=>{if(S)crash(e.error||e.message)});
 document.addEventListener('change',e=>{if(e.target.id==='mkmin'){MK.min=e.target.value;render()}if(e.target.id==='mkmax'){MK.max=e.target.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='nm')CF.name=e.target.value});
-window.__g.api={FSL,NW,myEv,runSlot,skipIdle,checkGoals,makePrem,newMatch,stepMinute,settle,autoPlay,seasonEnd,offersFor,newSeason,takeJob,sorted,market:marketList,buyAt,sellAt,myXI,afterSeason,startNew,rebuild,progress,CLget:()=>CL};
+window.__g.api={recForm,FSL,NW,myEv,runSlot,skipIdle,checkGoals,makePrem,newMatch,stepMinute,settle,autoPlay,seasonEnd,offersFor,newSeason,takeJob,sorted,market:marketList,buyAt,sellAt,myXI,afterSeason,startNew,rebuild,progress,CLget:()=>CL};
 Object.assign(ACT,{rank:()=>showRank(),donate:()=>showDonate(),notice:()=>showNotice(),guide:()=>showGuide(),settings:()=>showSettings(),shut:()=>closeSheet(),
  link:(d)=>{if(/^https:\/\//.test(d.u||''))window.open(d.u,'_blank','noopener')},
  tab2:(d)=>{closeSheet();tab=d.t;render()},totitle:()=>{closeSheet();showTitle()},
@@ -1442,6 +1444,7 @@ document.addEventListener('click',e=>{if(Date.now()-NOCLICK<300){e.stopPropagati
 Object.assign(ACT,{sqs:d=>sqSlot(+d.i),sqb:d=>sqBench(+d.id),sqx:()=>closeSheet(),sqput:d=>{myXI();const i=+d.i,id=+d.id,old=S.xi[i],j=S.xi.indexOf(id);S.xi[i]=id;if(j>=0)S.xi[j]=old;S.xiForm=S.form;save();closeSheet();render();toast('선발 명단을 바꿨어요')}});
 Object.assign(ACT,{svon:()=>{const xl=myXI();S.sv={form:S.form,xi:xl.map(p=>p.id)};save();render();toast('선발 명단을 저장했어요')},svoff:()=>{S.sv=null;save();render();toast('저장을 해제했어요. 이제 자동으로 짜요')}});
 Object.assign(ACT,{reqloan:()=>{const r=S.req;S.req=null;const to=r&&loanOut(r.id);save();render();if(to)toast(`${to.n}에 임대 보냈어요`)},reqkeep:()=>{S.req=null;save();render();toast('선수가 아쉬워하지만 받아들였어요')},reqsell:d=>{S.req=null;save();showOffer(+d.id)}});
+Object.assign(ACT,{recform:d=>{S.form=d.k;S.xi=null;const xl=myXI();S.sv={form:S.form,xi:xl.map(p=>p.id)};S.xiForm=S.form;save();render();toast(d.k+' 포메이션과 선발을 저장했어요')}});
 Object.assign(ACT,{sqauto:()=>{S.sv=null;S.xi=null;save();render()}});
 /* ===== 커리어 기록 카드 캡처 ===== */
 function careerCard(){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
