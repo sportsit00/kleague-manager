@@ -1269,7 +1269,7 @@ function openMatch(){closeSheet();M=newMatch(false);const P=M.P,c=myC(),o=clubOf
  <div class="pitchbox">${pitchSVG()}<div class="flash" id="flash"></div></div><div class="feed" id="feed"></div>
  <div class="mt-ctl" id="ctl"><button class="chip on" data-act="spd" data-k="1">보통</button><button class="chip" data-act="spd" data-k="2">빠르게</button><button class="chip" data-act="spd" data-k="3">건너뛰기</button><button class="chip" data-act="live">전술·교체</button></div></div>`;
  layer.classList.add('on');M.speed=1;upd8();loop()}
-function upd8(){if(!M)return;const P=M.P,h=P.home?M.me:M.o,a=P.home?M.o:M.me,si=P.home?0:1;
+function upd8(){if(!M||!$('#sc'))return;const P=M.P,h=P.home?M.me:M.o,a=P.home?M.o:M.me,si=P.home?0:1;
  $('#sc').textContent=h+' - '+a;$('#clk').textContent=M.min===0?'킥오프':M.done?'종료':Math.min(M.min,90)+"'";
  $('#st').textContent=`슈팅 ${M.sh[si]}-${M.sh[1-si]} · 점유 ${Math.round(P.home?(M.possN||50):100-(M.possN||50))}%`;
  $('#feed').innerHTML=M.feed.map(f=>`<div class="fe ${f.cls}"><b>${f.m}'</b><span>${f.ic}</span><span>${esc(f.t)}</span></div>`).join('')||'<div class="mut sm" style="padding:12px 0">킥오프를 기다리는 중…</div>';
@@ -1437,7 +1437,7 @@ document.addEventListener('change',e=>{if(e.target.id==='mkmin'){MK.min=e.target
 document.addEventListener('input',e=>{if(e.target.id==='nm')CF.name=e.target.value});
 window.__g.api={recForm,FSL,NW,myEv,runSlot,skipIdle,checkGoals,makePrem,newMatch,stepMinute,settle,autoPlay,seasonEnd,offersFor,newSeason,takeJob,sorted,market:marketList,buyAt,sellAt,myXI,afterSeason,startNew,rebuild,progress,CLget:()=>CL};
 Object.assign(ACT,{rank:()=>showRank(),donate:()=>showDonate(),notice:()=>showNotice(),guide:()=>showGuide(),settings:()=>showSettings(),shut:()=>closeSheet(),
- link:(d)=>{if(/^https:\/\//.test(d.u||''))window.open(d.u,'_blank','noopener')},
+ link:(d)=>{const u=String(d.u||'');if(/^https:\/\/(www\.)?instagram\.com\/[\w.\/-]*$/.test(u))window.open(u,'_blank','noopener,noreferrer')},
  tab2:(d)=>{closeSheet();tab=d.t;render()},totitle:()=>{closeSheet();showTitle()},
  copyacc:()=>{const t=SITE.donate.no;if(!t)return;const ok=()=>toast('계좌번호를 복사했어요');
   try{navigator.clipboard.writeText(t).then(ok,()=>{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(e){toast('길게 눌러서 복사해 주세요')}x.remove()})}catch(e){toast('길게 눌러서 복사해 주세요')}}});
@@ -1474,7 +1474,7 @@ function runSim(n){const r0={...S.rec},c=myC();SIM={n,done:0,r0,log:[],fast:fals
  <div class="simlast" id="simlast"></div><div id="simlog"></div></div>
  <div class="simf"><button class="btn block" data-act="simskip">건너뛰기 ⏭</button></div></div>`;
  simTick()}
-function simDraw(){const N=NW(),w=Math.min(S.week,N),R=S.rec,r0=SIM.r0,pos=sorted(S.lg).indexOf(S.club)+1,ev=S.week<=N?myEv():null;
+function simDraw(){if(!$('#simph'))return;const N=NW(),w=Math.min(S.week,N),R=S.rec,r0=SIM.r0,pos=sorted(S.lg).indexOf(S.club)+1,ev=S.week<=N?myEv():null;
  $('#simwk').textContent=`${w}/${N}경기 · 현재 ${pos}위`;$('#simph').textContent=simPhase((w-1)/N);$('#simbar').style.width=((w-1)/N*100)+'%';
  $('#simc').textContent=ev&&ev.fx?('다음: '+ev.name+' · vs '+clubOf(ev.fx[0]===S.club?ev.fx[1]:ev.fx[0]).n):'시즌 종료';$('#simrec').innerHTML=`<b>${R.w-r0.w}</b>승 <b>${R.d-r0.d}</b>무 <b>${R.l-r0.l}</b>패`;
  const L=SIM.log;if(L.length){const x=L[0];$('#simlast').innerHTML=`<span class="tag ${x.res==='승'?'g':x.res==='패'?'r':'w'}">${x.res}</span> <b>${x.me} - ${x.o}</b> <span class="mut">vs ${esc(x.on)}</span> <span class="mut sm">${esc(x.comp)}</span>`;$('#simlog').innerHTML=L.slice(1,6).map(x=>`<div class="siml"><span class="${x.res==='승'?'g':x.res==='패'?'r':'w'}">${x.res}</span> ${x.me}-${x.o} <span class="mut">${esc(x.on)}</span></div>`).join('')}}
