@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kleague-manager.vercel.app/sitemap.xml
+Sitemap: https://kleague-manager-delta.vercel.app/sitemap.xml
