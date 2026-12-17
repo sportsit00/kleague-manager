@@ -1342,7 +1342,15 @@ function showRank(){const B=weekBoard(),top=B.rows.slice(0,30);
  <div class="mut sm" style="margin-top:12px;line-height:1.6">점수 = 시즌 순위 + 우승·컵 성적 + 목표 달성. 점수가 쌓이면 감독 OVR이 올라가요. 지금은 이 기기에서 집계돼요.</div></div>`)}
 const TOSS=false;
 const SITE={name:'K리그 감독에서 유럽 최정상 감독되기',donate:{bank:'카카오뱅크',no:'3333-30-2664318',holder:''},insta:'https://www.instagram.com/halftime_magazinezip/',x:'',made:'ovwen'};
-if(TOSS){SITE.insta='';SITE.donate={no:''}}
+function tweak(n){const t=String(n).trim(),c=t.charCodeAt(t.length-1)-0xAC00;if(c<0||c>11171)return t;
+ const ini=Math.floor(c/588),vo=Math.floor(c%588/28),jo=c%28;let v=vo,j=jo;
+ const VM={0:4,4:0,8:13,13:8,1:5,5:1,18:13,6:4,12:17,17:12,9:14,14:9,11:10,2:0,3:1,7:5,10:9,15:14,16:20,19:20};
+ if(vo===18&&ini===9&&!jo)return t.slice(0,-1)+'즈';if(vo===20){if(jo===4)j=21;else if(jo===21)j=4;else v=5}else if(VM[vo]!==undefined)v=VM[vo];else if(jo===4)j=21;else if(jo===21)j=4;else return t;
+ return t.slice(0,-1)+String.fromCharCode(0xAC00+ini*588+v*28+j)}
+if(TOSS){SITE.insta='';SITE.donate={no:''};
+ for(const k of Object.keys(ROST))ROST[k]=ROST[k].split('/').map(g=>g.split(',').map(tweak).join(',')).join('/');
+ for(const k of Object.keys(STARS))for(const q of STARS[k])q[0]=tweak(q[0]);
+ if(typeof STARFIX!=='undefined')for(const k of Object.keys(STARFIX))delete STARFIX[k]}
 const IC={notice:'<svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10H4zM17 9a4 4 0 010 6"/></svg>',insta:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg>',gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>'};
 function icons(){return `<div class="ics"><button class="ib" data-act="notice" aria-label="공지">${IC.notice}<i class="dot"></i></button>${SITE.insta?`<button class="ib" data-act="link" data-u="${SITE.insta}" aria-label="인스타그램">${IC.insta}</button>`:''}${SITE.x?`<button class="ib" data-act="link" data-u="${SITE.x}" aria-label="X">${IC.x}</button>`:''}<button class="ib" data-act="settings" aria-label="설정">${IC.gear}</button></div>`}
 const STG=[['📋','K리그 팀의 감독으로 부임해요','K리그'],['🏆','K리그 정상에 올라요','우승'],['🌏','챔피언스컵 정상에 올라요','챔피언스컵'],['✈️','유럽 무대에 진출해요','유럽 진출'],['👑','마침내 전설의 감독이 돼요','전설']];
