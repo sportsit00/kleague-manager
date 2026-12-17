@@ -84,6 +84,14 @@ svg text{user-select:none;-webkit-user-select:none}body.dragging{user-select:non
 .rn .ic{width:36px;height:36px;border-radius:50%;background:#1f2025;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;border:2px solid #2a2b31;z-index:1}
 .rn b{font-size:14px}.rn.on{opacity:1}.rn.on .ic{border-color:var(--acc);background:#10213f}.rn.past{opacity:.8}.rn.past .ic{border-color:#2f7bff77}
 
+.simw{flex:1;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));background:var(--bg)}
+.simt{display:flex;justify-content:space-between;align-items:center}
+.simb{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.simb h2{font-size:26px;line-height:1.3;margin:2px 0 8px;letter-spacing:-.5px;animation:simin .35s ease}
+.simbar{height:6px;border-radius:3px;background:#24252b;overflow:hidden}.simbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#6aa5ff);transition:width .3s ease}
+.simlast{margin-top:22px;padding:14px;border-radius:14px;background:var(--panel);font-size:16px}
+.siml{font-size:13px;padding:5px 2px;border-bottom:1px solid #1f2025}.siml .g{color:var(--good)}.siml .r{color:var(--bad)}.siml .w{color:var(--warn)}
+@keyframes simin{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -1398,8 +1406,8 @@ const ACT={
   if(r.ok&&r.pending){const my=myXI(),role=p.o>=Math.min(...my.map(x=>x.o))+3?'핵심 선수':p.o>=Math.min(...my.map(x=>x.o))?'주전 경쟁':'로테이션';showContract({title:'이적 계약서',sub:`${esc(p.n)} · ${clubOf(p.c).n} → ${myC().n}`,rows:[['이적료',fmt(pr)],['연봉',fmt(val(p)*.1)+' / 년'],['계약 기간',(p.a<=24?5:p.a<=29?4:2)+'년'],['영입 역할',role]],btn:'서명하고 영입하기',onSign:()=>{commitBuy(id,pr);showOfferRes({ok:true,msg:`${jo(p.n,'이','가')} 영입에 성공했어요!`},id)}})}else showOfferRes(r,id)},
  sigclr:()=>clearPad(),signgo:()=>signGo(),
  autoask:()=>sheet(`<h2>자동 진행할까요?</h2><div class="sub">남은 경기를 지금 선발 명단과 전술로 바로 치르고 시즌을 마쳐요.</div><button class="btn pri block" data-act="autogo">시즌 끝까지 진행</button><div style="height:8px"></div><button class="btn block" data-act="skip10">10경기 건너뛰기</button><div style="height:8px"></div><button class="btn ghost block" data-act="closesheet">취소</button>`),
- skip10:()=>{closeSheet();const r0={...S.rec};let g=0;while(S.week<=NW()&&g++<10)autoPlay();if(S.week>NW()){seasonEnd();return}render();const o=sorted(S.lg).indexOf(S.club)+1;toast(`10경기: ${S.rec.w-r0.w}승 ${S.rec.d-r0.d}무 ${S.rec.l-r0.l}패 · 현재 ${o}위`)},
- autogo:()=>{closeSheet();let g=0;while(S.week<=NW()&&g++<70){autoPlay();}seasonEnd()},
+ skip10:()=>{closeSheet();runSim(10)},
+ autogo:()=>{closeSheet();runSim(99)},
  se2:()=>showSE2(),se3:()=>showSE3(),stay:()=>afterSeason(),
  offer:d=>{const id=+d.id,c=clubOf(id);showContract({title:'감독 계약서',sub:'새 팀과 계약해요',rows:[['구단',c.n],['리그',LG[c.lg].n],['계약 기간','2년'],['시즌 목표',tgtOf(c)],['이적 예산',fmt(c.bud)]],btn:'서명하고 부임하기',onSign:()=>{takeJob(id);afterSeason()}})},
  retire:()=>{closeSheet();endCareer()},
@@ -1446,6 +1454,26 @@ Object.assign(ACT,{svon:()=>{const xl=myXI();S.sv={form:S.form,xi:xl.map(p=>p.id
 Object.assign(ACT,{reqloan:()=>{const r=S.req;S.req=null;const to=r&&loanOut(r.id);save();render();if(to)toast(`${to.n}에 임대 보냈어요`)},reqkeep:()=>{S.req=null;save();render();toast('선수가 아쉬워하지만 받아들였어요')},reqsell:d=>{S.req=null;save();showOffer(+d.id)}});
 Object.assign(ACT,{recform:d=>{S.form=d.k;S.xi=null;const xl=myXI();S.sv={form:S.form,xi:xl.map(p=>p.id)};S.xiForm=S.form;save();render();toast(d.k+' 포메이션과 선발을 저장했어요')}});
 Object.assign(ACT,{sqauto:()=>{S.sv=null;S.xi=null;save();render()}});
+/* ===== 빠르게 넘기기 화면 ===== */
+let SIM=null;
+function simPhase(f){return f<.08?'새 시즌 개막을 준비하고 있어요':f<.3?'리그 초반 일정을 치르고 있어요':f<.55?'순위 싸움이 한창이에요':f<.8?'후반기 레이스에 들어섰어요':'시즌 막바지, 마지막 승부 중이에요'}
+function runSim(n){const r0={...S.rec},c=myC();SIM={n,done:0,r0,log:[],fast:false};
+ layer.classList.add('on');layer.innerHTML=`<div class="simw"><div class="simt"><span class="mut sm">${S.season}시즌 · ${esc(c.n)}</span><span class="tag">${n>=99?'시즌 보내기':n+'경기 건너뛰기'}</span></div>
+ <div class="simb"><div class="mut sm" id="simwk"></div><h2 id="simph"></h2><div class="simbar"><i id="simbar"></i></div><div class="row" style="justify-content:space-between"><span class="mut sm" id="simc"></span><span class="sm" id="simrec"></span></div>
+ <div class="simlast" id="simlast"></div><div id="simlog"></div></div>
+ <div class="simf"><button class="btn block" data-act="simskip">건너뛰기 ⏭</button></div></div>`;
+ simTick()}
+function simDraw(){const N=NW(),w=Math.min(S.week,N),R=S.rec,r0=SIM.r0,pos=sorted(S.lg).indexOf(S.club)+1,ev=S.week<=N?myEv():null;
+ $('#simwk').textContent=`${w}/${N}경기 · 현재 ${pos}위`;$('#simph').textContent=simPhase((w-1)/N);$('#simbar').style.width=((w-1)/N*100)+'%';
+ $('#simc').textContent=ev&&ev.fx?('다음: '+ev.name+' · vs '+clubOf(ev.fx[0]===S.club?ev.fx[1]:ev.fx[0]).n):'시즌 종료';$('#simrec').innerHTML=`<b>${R.w-r0.w}</b>승 <b>${R.d-r0.d}</b>무 <b>${R.l-r0.l}</b>패`;
+ const L=SIM.log;if(L.length){const x=L[0];$('#simlast').innerHTML=`<span class="tag ${x.res==='승'?'g':x.res==='패'?'r':'w'}">${x.res}</span> <b>${x.me} - ${x.o}</b> <span class="mut">vs ${esc(x.on)}</span> <span class="mut sm">${esc(x.comp)}</span>`;$('#simlog').innerHTML=L.slice(1,6).map(x=>`<div class="siml"><span class="${x.res==='승'?'g':x.res==='패'?'r':'w'}">${x.res}</span> ${x.me}-${x.o} <span class="mut">${esc(x.on)}</span></div>`).join('')}}
+function simStep(){const sum=autoPlay();SIM.done++;if(sum)SIM.log.unshift({res:sum.res,me:sum.me,o:sum.o,on:clubOf(sum.opp).n,comp:sum.comp||LG[S.lg].n})}
+function simTick(){if(!SIM)return;const fin=()=>S.week>NW()||SIM.done>=SIM.n;
+ if(SIM.fast){while(!fin())simStep();return simEnd()}
+ if(fin())return simEnd();simStep();simDraw();setTimeout(simTick,fin()?600:SIM.n>=99?320:420)}
+function simEnd(){const r0=SIM.r0,R=S.rec;SIM=null;layer.classList.remove('on');layer.innerHTML='';if(S.week>NW()){seasonEnd();return}render();const o=sorted(S.lg).indexOf(S.club)+1;toast(`${R.w-r0.w}승 ${R.d-r0.d}무 ${R.l-r0.l}패 · 현재 ${o}위`)}
+Object.assign(ACT,{simskip:()=>{if(SIM)SIM.fast=true}});
+
 /* ===== 커리어 기록 카드 캡처 ===== */
 function careerCard(){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
  const r=S.rec,gd=goalsDone(),win=gd>=ACH.length,P=profNow(),ovr=mgrOvr(P.pts),lt=S.career.lt||0,cups=S.career.cups||0,dom=S.career.dom||0;
