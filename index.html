@@ -1362,7 +1362,7 @@ function showSettings(){const inG=!!S&&!layer.classList.contains('on');
  ${SITE.insta?R('link','문의하기','인스타그램 DM',` data-u="${SITE.insta}"`):''}</div>`)}
 function showCreate(){const L=LG.KR;
  layer.innerHTML=`<div style="flex:1;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 20px"><h2 style="margin:0 0 4px">감독 부임</h2><div class="mut sm" style="margin-bottom:14px">K리그 팀에서 시작해요.</div>
- <div class="card"><h3>이름</h3><input id="nm" class="field" maxlength="12" placeholder="예: 조석형" value="${esc(CF.name)}"></div>
+ <div class="card"><h3>이름</h3><input id="nm" class="field" maxlength="12" placeholder="예: 김감독" value="${esc(CF.name)}"></div>
  <div class="card"><h3>맡을 팀</h3><div class="opts3">${L.c.map((n,i)=>{const s=L.top-(L.top-L.bot)*(i/11);const lv=i<4?'강팀':i<8?'중위권':'약팀';
   return `<button class="pick ${CF.club===i+1?'on':''}" data-act="cclub" data-id="${i+1}">${crest({id:i+1,n},36)}<span class="grow"><b>${n}</b><span class="d">전력 약 ${Math.round(s)} · 예산 ${fmt(bud0('KR',s))}</span></span><span class="tag ${i<4?'g':i<8?'w':'r'}">${lv}</span></button>`}).join('')}</div></div>
  <button class="btn pri block" data-act="go" ${CF.club?'':'disabled'}>부임하기</button><div style="height:8px"></div><button class="btn ghost block" data-act="title">뒤로</button></div>`}
