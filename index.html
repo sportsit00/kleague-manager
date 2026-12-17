@@ -1347,7 +1347,7 @@ function stageTick(i){const ns=document.querySelectorAll('#road .rn');if(!ns.len
 function showTitle(){const sv=loadSave(),has=sv&&!sv.done;layer.classList.add('on');
  layer.innerHTML=`<div class="sh"><div class="tt"><b>${SITE.name}</b><button class="sub" data-act="donate">☕ 개발자에게 커피 한 잔</button></div>${icons()}</div>
  <div class="sbody"><div class="hero2"><div class="kick">FOOTBALL MANAGER CAREER</div><h1><em>K리그</em> 감독에서<br>유럽 최정상<br>감독되기</h1><p>K리그 하위권 팀의 감독이 되어<br>챔피언스컵과 유럽 무대까지 올라가세요.</p>
- <div class="pills"><span>10개 리그</span><span>120개 구단</span><span>목표 7개</span></div></div>
+ <div class="pills"><span>20개 리그</span><span>240개 구단</span><span>목표 7개</span></div></div>
  ${rankCard(3)}
  <div class="card"><h3><em>커리어 로드맵</em><span>20시즌 안에 7개 목표를 모두 달성하면 성공</span></h3><div class="road" id="road"><div class="rl"><i id="roadl"></i></div>${STG.map((s,i)=>`<div class="rn${i===0?' on':''}"><span class="ic">${s[0]}</span><div><b>${s[2]}</b><div class="mut sm">${s[1]}</div></div></div>`).join('')}</div></div>
  <div class="card"><h3><em>달성할 목표</em></h3>${ACH.map(x=>`<div class="row" style="padding:9px 0;border-bottom:1px solid #24252b"><span style="color:var(--gold)">☆</span><span class="grow"><b style="font-size:14px">${x[1]}</b><div class="mut sm">${x[2]}</div></span></div>`).join('')}</div>
