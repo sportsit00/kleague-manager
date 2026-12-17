@@ -1340,20 +1340,22 @@ function showRank(){const B=weekBoard(),top=B.rows.slice(0,30);
  <div class="acct" style="margin:14px 0"><small>내 감독 OVR</small><b>${B.me.ovr} <span style="font-size:14px;color:var(--mut)">· 통산 ${B.P.pts}점</span></b></div>
  <div style="max-height:46vh;overflow-y:auto">${top.map((x,i)=>rkRow(x,i)).join('')}${B.rank>30||!B.rank?`<div class="rkr me" style="border-top:2px solid #2a2b31"><span class="rkn">${B.rank||'-'}</span><span class="av2" style="background:${avc(B.me.name)}">${esc(B.me.name.slice(0,1))}</span><span class="grow"><b>${esc(B.me.name)}</b><div class="mut sm">${B.rank?'이번 주 '+B.me.pts+'점':'이번 주 점수 없음'}</div></span><span class="rko">OVR ${B.me.ovr}</span></div>`:''}</div>
  <div class="mut sm" style="margin-top:12px;line-height:1.6">점수 = 시즌 순위 + 우승·컵 성적 + 목표 달성. 점수가 쌓이면 감독 OVR이 올라가요. 지금은 이 기기에서 집계돼요.</div></div>`)}
+const TOSS=false;
 const SITE={name:'K리그 감독에서 유럽 최정상 감독되기',donate:{bank:'카카오뱅크',no:'3333-30-2664318',holder:''},insta:'https://www.instagram.com/halftime_magazinezip/',x:'',made:'ovwen'};
+if(TOSS){SITE.insta='';SITE.donate={no:''}}
 const IC={notice:'<svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10H4zM17 9a4 4 0 010 6"/></svg>',insta:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg>',gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>'};
 function icons(){return `<div class="ics"><button class="ib" data-act="notice" aria-label="공지">${IC.notice}<i class="dot"></i></button>${SITE.insta?`<button class="ib" data-act="link" data-u="${SITE.insta}" aria-label="인스타그램">${IC.insta}</button>`:''}${SITE.x?`<button class="ib" data-act="link" data-u="${SITE.x}" aria-label="X">${IC.x}</button>`:''}<button class="ib" data-act="settings" aria-label="설정">${IC.gear}</button></div>`}
 const STG=[['📋','K리그 팀의 감독으로 부임해요','K리그'],['🏆','K리그 정상에 올라요','우승'],['🌏','챔피언스컵 정상에 올라요','챔피언스컵'],['✈️','유럽 무대에 진출해요','유럽 진출'],['👑','마침내 전설의 감독이 돼요','전설']];
 let STI=null;
 function stageTick(i){const ns=document.querySelectorAll('#road .rn');if(!ns.length){clearInterval(STI);STI=null;return}ns.forEach((e,k)=>{e.className='rn'+(k===i?' on':k<i?' past':'')});const l=$('#roadl');if(l)l.style.height=(i/(ns.length-1)*100)+'%'}
 function showTitle(){const sv=loadSave(),has=sv&&!sv.done;layer.classList.add('on');
- layer.innerHTML=`<div class="sh"><div class="tt"><b>${SITE.name}</b><button class="sub" data-act="donate">☕ 개발자에게 커피 한 잔</button></div>${icons()}</div>
+ layer.innerHTML=`<div class="sh"><div class="tt"><b>${SITE.name}</b>${TOSS?'':'<button class="sub" data-act="donate">☕ 개발자에게 커피 한 잔</button>'}</div>${icons()}</div>
  <div class="sbody"><div class="hero2"><div class="kick">FOOTBALL MANAGER CAREER</div><h1><em>K리그</em> 감독에서<br>유럽 최정상<br>감독되기</h1><p>K리그 하위권 팀의 감독이 되어<br>챔피언스컵과 유럽 무대까지 올라가세요.</p>
  <div class="pills"><span>20개 리그</span><span>240개 구단</span><span>목표 7개</span></div></div>
  ${rankCard(3)}
  <div class="card"><h3><em>커리어 로드맵</em><span>20시즌 안에 7개 목표를 모두 달성하면 성공</span></h3><div class="road" id="road"><div class="rl"><i id="roadl"></i></div>${STG.map((s,i)=>`<div class="rn${i===0?' on':''}"><span class="ic">${s[0]}</span><div><b>${s[2]}</b><div class="mut sm">${s[1]}</div></div></div>`).join('')}</div></div>
  <div class="card"><h3><em>달성할 목표</em></h3>${ACH.map(x=>`<div class="row" style="padding:9px 0;border-bottom:1px solid #24252b"><span style="color:var(--gold)">☆</span><span class="grow"><b style="font-size:14px">${x[1]}</b><div class="mut sm">${x[2]}</div></span></div>`).join('')}</div>
- <div class="sfoot"><b>${SITE.name}</b><br>나만의 축구 감독 커리어 시뮬레이션<br>made by ${SITE.made}<div class="ln"><button data-act="guide">게임 가이드</button><button data-act="notice">공지</button><button data-act="donate">개발자 응원하기</button>${SITE.insta?`<button data-act="link" data-u="${SITE.insta}">문의</button>`:''}</div>
+ <div class="sfoot"><b>${SITE.name}</b><br>나만의 축구 감독 커리어 시뮬레이션<br>made by ${SITE.made}<div class="ln"><button data-act="guide">게임 가이드</button><button data-act="notice">공지</button>${TOSS?'':'<button data-act="donate">개발자 응원하기</button>'}${SITE.insta?`<button data-act="link" data-u="${SITE.insta}">문의</button>`:''}</div>
  팀·선수 이름은 실제와 비슷한 가상의 이름이에요. 기록은 이 브라우저에 저장돼요.</div></div>
  <div class="cbar">${has?`<button class="btn pri block" data-act="cont" style="margin-bottom:8px">이어하기 · ${esc(sv.name)} 감독 (${sv.season}시즌)</button><button class="btn block" data-act="create">새 커리어 시작하기</button>`:`<button class="btn pri block" data-act="create">새 커리어 시작하기</button>`}</div>`;
  clearInterval(STI);let i=0;STI=setInterval(()=>{i=(i+1)%STG.length;stageTick(i)},1800);stageTick(0)}
@@ -1368,7 +1370,7 @@ function showGuide(){sheet(`<div style="position:relative"><button class="ib xbt
 function showSettings(){const inG=!!S&&!layer.classList.contains('on');
  const R=(a,t,s,d)=>`<button class="mrow" data-act="${a}"${d||''}><span class="grow">${t}${s?`<span class="s">${s}</span>`:''}</span></button>`;
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">설정</h2>
- ${R('rank','주간 랭킹','감독 점수와 OVR')}${R('guide','게임 가이드','처음이라면 한 번 읽어 보세요')}${R('notice','공지','업데이트 소식')}${R('donate','☕ 개발자 응원하기','커피 한 잔으로 응원해요')}
+ ${R('rank','주간 랭킹','감독 점수와 OVR')}${R('guide','게임 가이드','처음이라면 한 번 읽어 보세요')}${R('notice','공지','업데이트 소식')}${TOSS?'':R('donate','☕ 개발자 응원하기','커피 한 잔으로 응원해요')}
  ${inG?R('tab2','커리어 기록','목표와 지난 시즌 기록',' data-t="career"')+R('totitle','타이틀로 가기','진행 상황은 자동 저장돼요'):''}
  ${SITE.insta?R('link','문의하기','인스타그램 DM',` data-u="${SITE.insta}"`):''}</div>`)}
 function showCreate(){const L=LG.KR;
