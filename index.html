@@ -929,6 +929,7 @@ function startNew(){S={clubs:{},players:{}};initWorld();
 
 /* ===== 경기 후 정산 ===== */
 function settle(m){const P=S.prem,home=P.home;
+ {const M=S.ms=S.ms||{n:0,press:0,line:0,tempo:0,width:0,style:0,att:0,gf:0,ga:0},T=S.tac||{};M.n++;for(const k of ['press','line','tempo','width','style'])M[k]+=+T[k]||0;M.att+=S.ment==='att'?1:S.ment==='def'?-1:0;M.gf+=m.me;M.ga+=m.o}
  let pk=null;if(P.cup&&(P.agg?m.me+P.agg[0]===m.o+P.agg[1]:m.me===m.o)){const pw=Math.random()<.5+(myC().s-clubOf(P.opp).s)*.012;pk={won:pw}}
  runSlot({g:home?[m.me,m.o]:[m.o,m.me],cup:!!P.cup,ucl:!!P.ucl,pkw:pk?(pk.won?S.club:P.opp):null});
  const res=m.me>m.o?'승':m.me<m.o?'패':'무';if(res==='승')S.rec.w++;else if(res==='무')S.rec.d++;else S.rec.l++;
@@ -1383,9 +1384,32 @@ function showSE3(){if(goalsDone()>=ACH.length){endCareer(true);return}if(S.seaso
  ${off.length?'':'<div class="sm mut" style="margin-top:10px">아직 제안이 없어요.</div>'}
  ${S.season>=8?'<div style="margin-top:12px"><button class="btn ghost block" data-act="retire">은퇴한다</button></div>':''}`)}
 function afterSeason(){closeSheet();if(S.season>=MAXS){endCareer();return}newSeason();render()}
+/* ===== 닮은 감독 ===== */
+const MGRS=[
+ ['펩 과르디올라','짧은 패스와 높은 점유율로 상대를 숨 막히게 하는 점유 축구의 대가',{press:.9,line:.9,build:.05,att:.9,tit:.9}],
+ ['위르겐 클롭','쉬지 않는 압박과 빠른 전환, 심장이 뛰는 헤비메탈 축구',{press:1,tempo:1,line:.8,att:.8,build:.45}],
+ ['조제 무리뉴','단단한 수비와 철저한 실리, 가는 팀마다 트로피를 챙기는 스페셜 원',{press:.3,line:.2,def:.9,jour:.8,cup:.6}],
+ ['디에고 시메오네','끈끈한 수비와 투지, 한 팀을 오래 이끄는 전사형 감독',{press:.55,line:.1,def:1,att:.3,jour:0}],
+ ['카를로 안첼로티','균형 잡힌 운영과 선수 관리, 큰 대회에서 강한 승부사',{press:.5,line:.5,tempo:.5,build:.5,cup:1,jour:.8}],
+ ['알렉스 퍼거슨','한 팀에서 오래 왕조를 세운, 측면 공격과 꾸준한 우승의 상징',{jour:0,tit:1,width:.9,att:.8,tempo:.7}],
+ ['아르센 벵거','아름다운 패스 축구로 한 팀의 얼굴이 된 교수님',{jour:0,build:.1,att:.8,tit:.4,cup:.1}],
+ ['안토니오 콘테','강한 규율과 단단한 3백, 부임하자마자 우승을 만드는 감독',{press:.6,line:.4,width:.3,def:.8,jour:.7,tit:.7}],
+ ['요한 크루이프','모두가 공격하고 모두가 수비하는 토탈 풋볼의 창시자',{press:.9,line:1,build:0,width:.8,att:1}],
+ ['샘 앨러다이스','롱볼과 세컨볼, 어떤 팀이든 살려내는 현실주의자',{build:1,line:.3,def:.6,att:.3,tit:0}],
+ ['거스 히딩크','여러 팀과 나라를 돌며 기적을 만든 승부사',{jour:1,press:.8,tempo:.8,cup:.3}],
+ ['지네딘 지단','큰 경기에 유독 강한 카리스마, 챔피언스컵의 사나이',{cup:1,tit:.4,jour:.1,line:.5}],
+ ['루이스 판 할','철저한 시스템과 점유, 여러 명문을 거친 전술가',{build:.15,press:.6,tempo:.3,jour:.9,tit:.6}],
+ ['시모네 인자기','빠른 측면 전환과 3백 공격, 컵 대회에 강한 감독',{width:.9,tempo:.8,line:.5,cup:.5,att:.7}]];
+function mgrMatch(){const M=S.ms,cl=v=>Math.max(0,Math.min(1,v)),F={};
+ if(M&&M.n>=10){for(const k of ['press','line','tempo','width'])F[k]=M[k]/M.n/2;F.build=M.style/M.n/2;F.att=cl((M.gf/M.n-.8)/1.6);F.def=cl(1-(M.ga/M.n-.6)/1.4)}else for(const k of ['press','line','tempo','width','build','att','def'])F[k]=.5;
+ const clubs=new Set(S.hist.map(h=>h.club)).size;F.jour=cl((clubs-1)/4);F.tit=cl((S.career.lt||0)/6);F.cup=cl((S.career.cups||0)/3);
+ const res=MGRS.map(([n,d,t])=>{let s=0,c=0;for(const k in t)if(F[k]!=null){s+=(F[k]-t[k])**2;c++}const dd=c?Math.sqrt(s/c):.5;return{n:TOSS?tweak(n):n,d,p:Math.max(51,Math.min(97,Math.round(100-dd*90)))}}).sort((a,b)=>b.p-a.p);
+ return res}
 function endCareer(win){S.done=true;save();const r=S.rec,lt=S.career.lt||0,gd=goalsDone(),t=win?'전설의 감독':gd>=5?'월드클래스 감독':gd>=3?'우승 감독':gd>=1?'도전하는 감독':'떠돌이 감독';
- const txt=`[K리그 감독에서 유럽 최정상 감독되기] ${S.name} 감독 — ${win?'미션 성공':'미션 실패'} · ${t} · 커리어 목표 ${gd}/${ACH.length} · ${S.hist.length}시즌 ${r.w}승 ${r.d}무 ${r.l}패 · 리그 우승 ${lt}회 · 챔피언스컵 ${S.career.cups}회`;
+ const MM=mgrMatch(),mm=MM[0];
+ const txt=`[K리그 감독에서 유럽 최정상 감독되기] ${S.name} 감독 — ${win?'미션 성공':'미션 실패'} · ${t} · 닮은 감독 ${mm.n} · 커리어 목표 ${gd}/${ACH.length} · ${S.hist.length}시즌 ${r.w}승 ${r.d}무 ${r.l}패 · 리그 우승 ${lt}회 · 챔피언스컵 ${S.career.cups}회`;
  sheet(`<h2>${win?'🏆 미션 성공!':'⏰ '+MAXS+'시즌 종료 · 은퇴'}</h2><div class="card c" style="padding:14px"><b>${win?S.hist.length+'시즌 만에 7개 목표를 모두 이뤘어요!':'시간 안에 목표를 다 이루지 못했어요 ('+gd+'/'+ACH.length+'). 다음 커리어에서 다시 도전해 보세요.'}</b></div><div class="sub">${S.hist.length}시즌 커리어 · 목표 ${gd}/${ACH.length}</div>${(()=>{const P=profNow(),o=mgrOvr(P.pts);return `<div class="card c" style="padding:16px"><div class="mut sm">최종 감독 OVR</div><div style="font-size:54px;font-weight:900;line-height:1.1;color:var(--gold)">${o}</div><div class="mut sm">${S.cmp?'이번 커리어 감독 점수 '+S.cmp+'점 · ':''}통산 ${P.pts}점</div></div>`})()}<div class="card c"><div style="font-size:22px;font-weight:900;color:var(--gold)">${t}</div>${win?'<div class="sm mut" style="margin-top:6px">7가지 목표를 모두 이뤘어요. 커리어가 완성됐어요.</div>':''}</div><div class="card">${ACH.map(([id,n])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${S.ach[id]?'★':'·'} ${n}</span><span class="mut sm">${S.ach[id]?S.ach[id]+'시즌':'미달성'}</span></div>`).join('')}</div>
+ <div class="card c" style="padding:16px"><div class="mut sm">나와 닮은 감독</div><div style="font-size:26px;font-weight:900;margin:6px 0 2px;color:var(--gold)">${esc(mm.n)}</div><div class="sm" style="margin-bottom:6px">스타일 일치도 <b>${mm.p}%</b></div><div class="mut sm">${esc(mm.d)}</div><div class="sm mut" style="margin-top:10px">그다음으로 닮은 감독: ${esc(MM[1].n)} ${MM[1].p}% · ${esc(MM[2].n)} ${MM[2].p}%</div></div>
  <div class="card"><div class="grid4"><div class="tile"><b>${r.w}</b><span>승</span></div><div class="tile"><b>${r.d}</b><span>무</span></div><div class="tile"><b>${r.l}</b><span>패</span></div><div class="tile"><b>${lt}</b><span>리그 우승</span></div></div></div>
  <div class="sm mut" style="margin-bottom:12px;word-break:break-all">${esc(txt)}</div><button class="btn pri block" data-act="capture">📸 기록 카드 저장하기</button><div style="height:8px"></div><button class="btn block" data-act="copy" data-t="${esc(txt)}">기록 복사하기</button><div style="height:8px"></div><button class="btn pri block" data-act="resetgo">새 커리어 시작</button>`)}
 
@@ -1572,7 +1596,7 @@ function careerCard(){const W=1080,H=1350,cv=document.createElement('canvas');cv
  x.font=F(700,30);ACH.forEach(([id,n],i)=>{const col=i%2,row=Math.floor(i/2),bx=70+col*470,by=880+row*62;const ok=S.ach[id];x.fillStyle=ok?'#2fd38a':'#4a4c55';x.fillText((ok?'✓ ':'· ')+n,bx,by);if(ok){x.fillStyle='#8b8d96';x.font=F(600,24);x.fillText(ok+'시즌',bx+x.measureText((ok?'✓ ':'· ')+n).width+70,by);x.font=F(700,30)}});
  const path=[];for(const h of S.hist){if(!path.length||path[path.length-1]!==h.club)path.push(h.club)}
  x.fillStyle='#8b8d96';x.font=F(600,26);let line='커리어 경로: '+path.join(' → ');if(line.length>46)line=line.slice(0,45)+'…';x.fillText(line,70,1170);
- x.fillStyle='#4a4c55';x.font=F(600,24);x.fillText(new Date().toLocaleDateString('ko-KR')+' · made by '+SITE.made,70,1280);
+ {const mm=mgrMatch()[0];x.fillStyle='#ffd54a';x.font=F(800,34);x.fillText(`닮은 감독: ${mm.n} (${mm.p}%)`,70,1228)}x.fillStyle='#4a4c55';x.font=F(600,24);x.fillText(new Date().toLocaleDateString('ko-KR')+' · made by '+SITE.made,70,1280);
  return cv.toDataURL('image/png')}
 function showCapture(){let url='';try{url=careerCard()}catch(e){toast('이미지를 만들지 못했어요');return}
  sheet(`<h2>기록 카드</h2><div class="sub">이미지를 길게 눌러 저장하거나 아래 버튼을 눌러요.</div><img id="capimg" src="${url}" alt="커리어 기록 카드" style="width:100%;border-radius:14px;display:block;margin-bottom:12px"><button class="btn pri block" data-act="capsave">이미지 저장</button><div style="height:8px"></div><button class="btn block" data-act="capshare">공유하기</button><div style="height:8px"></div><button class="btn ghost block" data-act="shut">닫기</button>`)}
