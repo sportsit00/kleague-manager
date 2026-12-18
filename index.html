@@ -1408,11 +1408,11 @@ function mgrMatch(){const M=S.ms,cl=v=>Math.max(0,Math.min(1,v)),F={};
  const clubs=new Set(S.hist.map(h=>h.club)).size;F.jour=cl((clubs-1)/4);F.tit=cl((S.career.lt||0)/6);F.cup=cl((S.career.cups||0)/3);
  const res=MGRS.map(([n,d,t])=>{let s=0,c=0;for(const k in t)if(F[k]!=null){s+=(F[k]-t[k])**2;c++}const dd=c?Math.sqrt(s/c):.5;return{n:TOSS?tweak(n):n,d,p:Math.max(51,Math.min(97,Math.round(100-dd*90)))}}).sort((a,b)=>b.p-a.p);
  return res}
-function endCareer(win){S.done=true;save();const r=S.rec,lt=S.career.lt||0,gd=goalsDone(),t=win?'전설의 감독':gd>=5?'월드클래스 감독':gd>=3?'우승 감독':gd>=1?'도전하는 감독':'떠돌이 감독';
+function endCareer(win){S.done=true;save();try{saveSnap(careerSnap(win))}catch(e){}const r=S.rec,lt=S.career.lt||0,gd=goalsDone(),t=win?'전설의 감독':gd>=5?'월드클래스 감독':gd>=3?'우승 감독':gd>=1?'도전하는 감독':'떠돌이 감독';
  const MM=mgrMatch(),mm=MM[0];
  const txt=`[K리그 감독에서 유럽 최정상 감독되기] ${S.name} 감독 — ${win?'미션 성공':'미션 실패'} · ${t} · 닮은 감독 ${mm.n} · 커리어 목표 ${gd}/${ACH.length} · ${S.hist.length}시즌 ${r.w}승 ${r.d}무 ${r.l}패 · 리그 우승 ${lt}회 · 챔피언스컵 ${S.career.cups}회`;
  sheet(`<h2>${win?'🏆 미션 성공!':'⏰ '+MAXS+'시즌 종료 · 은퇴'}</h2><div class="card c" style="padding:14px"><b>${win?S.hist.length+'시즌 만에 '+ACH.length+'개 목표를 모두 이뤘어요!':'시간 안에 목표를 다 이루지 못했어요 ('+gd+'/'+ACH.length+'). 다음 커리어에서 다시 도전해 보세요.'}</b></div><div class="sub">${S.hist.length}시즌 커리어 · 목표 ${gd}/${ACH.length}</div>${(()=>{const P=profNow(),o=mgrOvr(P.pts);return `<div class="card c" style="padding:16px"><div class="mut sm">최종 감독 OVR</div><div style="font-size:54px;font-weight:900;line-height:1.1;color:var(--gold)">${o}</div><div class="mut sm">${S.cmp?'이번 커리어 감독 점수 '+S.cmp+'점 · ':''}통산 ${P.pts}점</div></div>`})()}<div class="card c"><div style="font-size:22px;font-weight:900;color:var(--gold)">${t}</div>${win?'<div class="sm mut" style="margin-top:6px">7가지 목표를 모두 이뤘어요. 커리어가 완성됐어요.</div>':''}</div><div class="card">${ACH.map(([id,n])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${S.ach[id]?'★':'·'} ${n}</span><span class="mut sm">${S.ach[id]?S.ach[id]+'시즌':'미달성'}</span></div>`).join('')}</div>
- <div class="card c" style="padding:16px"><div class="mut sm">나와 닮은 감독</div><div style="font-size:26px;font-weight:900;margin:6px 0 2px;color:var(--gold)">${esc(mm.n)}</div><div class="sm" style="margin-bottom:6px">스타일 일치도 <b>${mm.p}%</b></div><div class="mut sm">${esc(mm.d)}</div><div class="sm mut" style="margin-top:10px">그다음으로 닮은 감독: ${esc(MM[1].n)} ${MM[1].p}% · ${esc(MM[2].n)} ${MM[2].p}%</div></div>
+ ${rankCardHTML()}<div class="card c" style="padding:16px"><div class="mut sm">나와 닮은 감독</div><div style="font-size:26px;font-weight:900;margin:6px 0 2px;color:var(--gold)">${esc(mm.n)}</div><div class="sm" style="margin-bottom:6px">스타일 일치도 <b>${mm.p}%</b></div><div class="mut sm">${esc(mm.d)}</div><div class="sm mut" style="margin-top:10px">그다음으로 닮은 감독: ${esc(MM[1].n)} ${MM[1].p}% · ${esc(MM[2].n)} ${MM[2].p}%</div></div>
  <div class="card"><div class="grid4"><div class="tile"><b>${r.w}</b><span>승</span></div><div class="tile"><b>${r.d}</b><span>무</span></div><div class="tile"><b>${r.l}</b><span>패</span></div><div class="tile"><b>${lt}</b><span>리그 우승</span></div></div></div>
  <div class="sm mut" style="margin-bottom:12px;word-break:break-all">${esc(txt)}</div><button class="btn pri block" data-act="capture">📸 기록 카드 저장하기</button><div style="height:8px"></div><button class="btn block" data-act="copy" data-t="${esc(txt)}">기록 복사하기</button><div style="height:8px"></div><button class="btn pri block" data-act="resetgo">새 커리어 시작</button>`)}
 
@@ -1420,11 +1420,78 @@ function endCareer(win){S.done=true;save();const r=S.rec,lt=S.career.lt||0,gd=go
 const avc=n=>{let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return `hsl(${h%360} 45% 38%)`};
 function rkRow(x,i,hl){return `<div class="rkr${x.me?' me':''}"><span class="rkn ${i<3?'t':''}">${i+1}</span><span class="av2" style="background:${avc(x.name)}">${esc(x.name.slice(0,1))}</span><span class="grow" style="min-width:0"><b style="font-size:14px">${esc(x.name)}${x.me?' <span class="tag g">나</span>':''}</b><div class="mut sm">${x.sub} · ${x.pts}점</div></span><span class="rkv">🏆 ${x.tr}</span><span class="rko">OVR ${x.ovr}</span></div>`}
 function rankCard(n){const B=weekBoard();return `<div class="card"><h3><em>이번 주 랭킹</em><button class="lnk" data-act="rank">전체 보기 ›</button></h3>${B.rows.slice(0,n).map((x,i)=>rkRow(x,i)).join('')}<div class="sm mut" style="margin-top:10px">${B.rank?`내 순위 ${B.rank}위 · 이번 주 ${B.me.pts}점`:'이번 주 점수가 없어요. 시즌을 마치면 점수가 쌓여요.'}</div></div>`}
-function showRank(){const B=weekBoard(),top=B.rows.slice(0,30);
+function showRank(){if(ONLINE())return showRankOnline();const B=weekBoard(),top=B.rows.slice(0,30);
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 4px;font-size:21px">주간 랭킹</h2><div class="mut sm">감독 점수 순위 · 매주 월요일 0시에 초기화돼요</div>
  <div class="acct" style="margin:14px 0"><small>내 감독 OVR</small><b>${B.me.ovr} <span style="font-size:14px;color:var(--mut)">· 통산 ${B.P.pts}점</span></b></div>
  <div style="max-height:46vh;overflow-y:auto">${top.map((x,i)=>rkRow(x,i)).join('')}${B.rank>30||!B.rank?`<div class="rkr me" style="border-top:2px solid #2a2b31"><span class="rkn">${B.rank||'-'}</span><span class="av2" style="background:${avc(B.me.name)}">${esc(B.me.name.slice(0,1))}</span><span class="grow"><b>${esc(B.me.name)}</b><div class="mut sm">${B.rank?'이번 주 '+B.me.pts+'점':'이번 주 점수 없음'}</div></span><span class="rko">OVR ${B.me.ovr}</span></div>`:''}</div>
  <div class="mut sm" style="margin-top:12px;line-height:1.6">점수 = 시즌 순위 + 우승·컵 성적 + 목표 달성. 점수가 쌓이면 감독 OVR이 올라가요. 지금은 이 기기에서 집계돼요.</div></div>`)}
+/* ===== 온라인 랭킹 · 맞짱 (Supabase) ===== */
+const SB={url:'',key:''};
+const ONLINE=()=>!!(SB.url&&SB.key&&typeof fetch==='function');
+const PLAT=()=>TOSS?'toss':'web';
+async function sbReq(path,o={}){const h={apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'};if(o.prefer)h.Prefer=o.prefer;
+ const r=await fetch(SB.url+'/rest/v1/'+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});if(!r.ok)throw new Error('서버 응답 '+r.status);const t=await r.text();return t?JSON.parse(t):null}
+const BADW=['시발','씨발','ㅅㅂ','병신','ㅂㅅ','개새','좆','지랄','fuck','shit'];
+const nickOk=n=>{const s=SAFE(n).trim().slice(0,12);return s&&!BADW.some(w=>s.toLowerCase().includes(w))?s:''};
+function lastSnap(){try{const o=JSON.parse(localStorage.getItem('k2last'));return o&&Array.isArray(o.xi)&&o.xi.length===11?o:null}catch(e){return null}}
+function saveSnap(o){try{localStorage.setItem('k2last',JSON.stringify(o))}catch(e){}}
+function careerSnap(win){const c=myC(),gd=goalsDone(),mm=mgrMatch()[0],T=S.tac||{},xi=autoXI(S.club,S.form||'4-3-3',false).slice(0,11);
+ return{nick:SAFE(S.name).slice(0,12)||'감독',score:Math.max(0,Math.round(S.cmp||0)),ovr:mgrOvr(profNow().pts),goals:gd,seasons:Math.max(1,S.hist.length),wins:S.rec.w||0,lt:S.career.lt||0,cups:S.career.cups||0,win:!!win,
+  mgr:mm.n,mgrp:mm.p,club:c.n,lg:c.lg,form:S.form||'4-3-3',tac:{press:+T.press||1,line:+T.line||1,tempo:+T.tempo||1,width:+T.width||1,style:+T.style||1},
+  xi:xi.map(p=>p?{n:p.n,p:p.p,o:Math.round(p.o)}:{n:'유스 선수',p:'MF',o:45}),plat:PLAT()}}
+const xiAvgS=t=>t.xi.reduce((a,p)=>a+(+p.o||40),0)/11;
+/* 엔딩: 랭킹 등록 카드 */
+function rankCardHTML(){if(!ONLINE())return '';const L=lastSnap();if(L&&L.id)return `<div class="card c" id="rkbox"><div class="mut sm">온라인 랭킹</div><div style="margin-top:6px"><button class="btn block" data-act="rankon">🏆 랭킹 보기</button></div></div>`;
+ return `<div class="card" id="rkbox"><h3>🏆 온라인 랭킹에 등록하기</h3><div class="sm mut" style="margin-bottom:8px">은퇴 팀이 저장돼서 다른 감독들이 내 팀에 맞짱을 걸 수 있어요.</div><input id="rknick" class="field" maxlength="12" placeholder="닉네임" value="${esc(S.name||'')}"><div style="height:8px"></div><button class="btn pri block" data-act="rkreg">등록하고 내 순위 보기</button></div>`}
+async function rankReg(){const box=$('#rkbox');const nick=nickOk($('#rknick')?.value||'');if(!nick){toast('사용할 수 없는 닉네임이에요');return}
+ const L=lastSnap()||{};const body={...L,nick};delete body.id;box.innerHTML='<div class="mut c">등록 중…</div>';
+ try{const r=await sbReq('careers?select=id',{method:'POST',body,prefer:'return=representation'});L.id=r&&r[0]&&r[0].id;L.nick=nick;saveSnap(L);
+  const k=await sbReq('rpc/rank_of',{method:'POST',body:{p_score:body.score,p_plat:body.plat}});
+  box.innerHTML=`<div class="c"><div class="mut sm">온라인 랭킹</div><div style="font-size:30px;font-weight:900;color:var(--gold);margin:4px 0">전체 ${k.rank}위</div><div class="sm">${k.total}명 중 상위 ${Math.max(1,Math.round(k.rank/Math.max(1,k.total)*100))}% · 이번 주 ${k.wrank}위</div><div style="height:10px"></div><button class="btn block" data-act="rankon">🏆 랭킹 보기 · 맞짱 뜨기</button></div>`}
+ catch(e){box.innerHTML=`<div class="mut sm c">등록하지 못했어요 (${esc(e.message)}). 잠시 후 다시 시도해 주세요.</div><button class="btn block" style="margin-top:8px" data-act="rkretry">다시 시도</button>`}}
+/* 랭킹 목록 */
+let RKW='all',RKL=[];
+async function showRankOnline(){sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 4px;font-size:21px">감독 랭킹</h2><div class="mut sm">은퇴한 감독들의 커리어 점수 · 눌러서 맞짱 뜨기</div>
+ <div class="hs" style="margin:12px 0"><button class="chip xs ${RKW==='all'?'on':''}" data-act="rkw" data-k="all">전체</button><button class="chip xs ${RKW==='wk'?'on':''}" data-act="rkw" data-k="wk">이번 주</button></div><div id="rklist"><div class="mut c" style="padding:20px">불러오는 중…</div></div></div>`);
+ try{let q=`careers?select=id,nick,score,ovr,goals,seasons,lt,cups,win,mgr,club,lg,dw,dl&plat=eq.${PLAT()}&order=score.desc&limit=50`;
+  if(RKW==='wk'){const d=new Date(),k=(d.getDay()+6)%7;d.setHours(0,0,0,0);d.setDate(d.getDate()-k);q+='&created_at=gte.'+encodeURIComponent(d.toISOString())}
+  RKL=await sbReq(q)||[];const me=(lastSnap()||{}).id;const el=$('#rklist');if(!el)return;
+  el.innerHTML=RKL.length?RKL.map((x,i)=>`<button class="rkr ${x.id===me?'me':''}" data-act="rival" data-id="${esc(x.id)}" style="width:100%;text-align:left;background:none;border:0;color:inherit"><span class="rkn">${i+1}</span><span class="av2" style="background:${avc(x.nick)}">${esc(String(x.nick).slice(0,1))}</span><span class="grow"><b>${esc(x.nick)}</b>${x.win?' 🏆':''}<div class="mut sm">${esc(x.mgr)}형 · ${esc(x.club)} · 방어 ${+x.dw||0}승 ${+x.dl||0}패</div></span><span class="rko">${+x.score}점<br><span class="mut sm">OVR ${+x.ovr}</span></span></button>`).join(''):'<div class="mut c" style="padding:20px">아직 등록된 감독이 없어요. 첫 번째 주인공이 되어 보세요!</div>'}
+ catch(e){const el=$('#rklist');if(el)el.innerHTML=`<div class="mut c" style="padding:20px">랭킹을 불러오지 못했어요. (${esc(e.message)})</div>`}}
+async function showRival(id){sheet('<div class="mut c" style="padding:30px">불러오는 중…</div>');
+ try{const r=await sbReq(`careers?select=*&id=eq.${encodeURIComponent(id)}`);const t=r&&r[0];if(!t)throw new Error('없는 기록');RIV=t;
+  const me=lastSnap(),own=me&&me.id===t.id,GO=['GK','DF','MF','FW'],xs=t.xi.slice().sort((a,b)=>GO.indexOf(a.p)-GO.indexOf(b.p));
+  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="mut sm">은퇴 감독</div><h2 style="margin:2px 0 4px">${esc(t.nick)} 감독${t.win?' 🏆':''}</h2>
+  <div class="sub">${esc(t.mgr)}형 · ${+t.seasons}시즌 · 리그 우승 ${+t.lt}회 · 챔피언스컵 ${+t.cups}회</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><b>${esc(t.club)}</b><span class="mut sm">${esc(t.form)} · 평균 ${xiAvgS(t).toFixed(1)}</span></div>
+  <div style="margin-top:8px">${xs.map(p=>`<div class="row sm" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid #24252b">${ptag(p.p)}<span class="grow" style="margin-left:6px">${esc(p.n)}</span><b>${+p.o}</b></div>`).join('')}</div></div>
+  <div class="mut sm c" style="margin-bottom:10px">도전자 상대 전적 · 방어 ${+t.dw||0}승 ${+t.dl||0}패</div>
+  ${own?'<div class="mut c sm">내 은퇴 팀이에요.</div>':me?`<button class="btn pri block" data-act="duel">⚔️ 내 은퇴 팀(${esc(me.club)})으로 맞짱 뜨기</button>`:'<div class="card sm mut c">커리어를 한 번 끝내면, 그 은퇴 팀으로 맞짱을 뜰 수 있어요.</div>'}</div>`)}
+ catch(e){sheet(`<div class="mut c" style="padding:20px">불러오지 못했어요. (${esc(e.message)})</div><button class="btn block" data-act="rankon">랭킹으로</button>`)}}
+let RIV=null,DUEL=null;
+/* 맞짱 경기 */
+function duelSim(A,B){const sA=xiAvgS(A)+(A.tac.press-1)*.6+(A.tac.tempo-1)*.4,sB=xiAvgS(B)+(B.tac.press-1)*.6+(B.tac.tempo-1)*.4,d=sA-sB;
+ const lam=x=>Math.max(.35,Math.min(3.6,1.35*Math.pow(1.075,x))),pois=l=>{let k=0,p=Math.exp(-l),s=p,u=Math.random();while(u>s&&k<9){k++;p*=l/k;s+=p}return k};
+ const pick=t=>{const w=t.xi.map(p=>({p,w:p.p==='FW'?5:p.p==='MF'?2.4:p.p==='DF'?.6:0}));let r=Math.random()*w.reduce((a,x)=>a+x.w,0);for(const x of w){r-=x.w;if(r<=0)return x.p.n}return t.xi[10].n};
+ const ev=[],gA=pois(lam(d)),gB=pois(lam(-d));for(let i=0;i<gA;i++)ev.push({m:1+Math.floor(Math.random()*90),s:0,t:`⚽ 골! ${pick(A)}`});for(let i=0;i<gB;i++)ev.push({m:1+Math.floor(Math.random()*90),s:1,t:`⚽ 골! ${pick(B)}`});
+ const flav=['결정적인 슈팅이 골키퍼에게 막혀요','코너킥 기회를 얻어요','중원 싸움이 치열해요','역습 찬스! 수비가 간신히 걷어내요','크로스바를 맞고 나와요'];for(let i=0;i<7;i++)ev.push({m:1+Math.floor(Math.random()*90),s:Math.random()<.5+d*.02?0:1,t:flav[Math.floor(Math.random()*flav.length)],f:1});
+ ev.sort((a,b)=>a.m-b.m);let pk=null;if(gA===gB){let a=0,b=0;for(let i=0;i<5;i++){if(Math.random()<.76+d*.004)a++;if(Math.random()<.76-d*.004)b++}while(a===b){if(Math.random()<.75)a++;if(Math.random()<.75)b++}pk=[a,b]}
+ return{A,B,ev,g:[gA,gB],pk,win:gA>gB||(pk&&pk[0]>pk[1])}}
+function startDuel(){const me=lastSnap();if(!me||!RIV)return;DUEL={...duelSim(me,RIV),min:0,i:0,sc:[0,0],log:[]};closeSheet();
+ layer.classList.add('on');layer.innerHTML=`<div class="simw"><div class="simt"><span class="mut sm">맞짱 · 은퇴 팀 대결</span><span class="tag">⚔️</span></div>
+ <div class="simb"><div class="row" style="justify-content:space-between;align-items:center;margin:18px 0 6px"><div class="c grow"><b>${esc(me.club)}</b><div class="mut sm">${esc(me.nick)} 감독</div></div><div id="dsc" style="font-size:44px;font-weight:900;min-width:120px;text-align:center">0 - 0</div><div class="c grow"><b>${esc(RIV.club)}</b><div class="mut sm">${esc(RIV.nick)} 감독</div></div></div>
+ <div class="mut sm c" id="dmin">킥오프</div><div class="simbar" style="margin:10px 0"><i id="dbar"></i></div><div id="dlog"></div></div>
+ <div class="simf" id="dfoot"><button class="btn block" data-act="duelskip">결과 바로 보기 ⏭</button></div></div>`;duelTick()}
+function duelTick(){const D=DUEL;if(!D||!$('#dsc'))return;D.min=Math.min(90,D.min+(D.fast?90:2));
+ while(D.i<D.ev.length&&D.ev[D.i].m<=D.min){const e=D.ev[D.i++];if(!e.f)D.sc[e.s]++;D.log.unshift(`<div class="siml"><span class="mut">${e.m}'</span> <span class="${e.f?'':e.s?'r':'g'}">${esc(e.t)}</span> <span class="mut sm">${esc(e.s?D.B.club:D.A.club)}</span></div>`)}
+ $('#dsc').textContent=D.sc[0]+' - '+D.sc[1];$('#dmin').textContent=D.min>=90?'경기 종료':D.min+'분';$('#dbar').style.width=(D.min/90*100)+'%';$('#dlog').innerHTML=D.log.slice(0,8).join('');
+ if(D.min<90){setTimeout(duelTick,110);return}duelEnd()}
+async function duelEnd(){const D=DUEL;if(!D||D.end)return;D.end=1;const W=D.win;
+ if(D.pk)$('#dmin').textContent=`경기 종료 · 승부차기 ${D.pk[0]} - ${D.pk[1]}`;
+ $('#dfoot').innerHTML=`<div class="c" style="margin-bottom:12px"><div style="font-size:26px;font-weight:900;color:${W?'var(--good)':'var(--bad)'}">${W?'🎉 맞짱 승리!':'😵 맞짱 패배'}</div><div class="mut sm">${esc(D.B.nick)} 감독의 ${esc(D.B.club)}를 상대로 ${D.g[0]}-${D.g[1]}${D.pk?' (승부차기 '+D.pk[0]+'-'+D.pk[1]+')':''}</div></div><button class="btn pri block" data-act="duel">한 번 더 붙기</button><div style="height:8px"></div><button class="btn block" data-act="duelout">닫기</button>`;
+ try{const P=loadProf();P.dw=(+P.dw||0)+(W?1:0);P.dl=(+P.dl||0)+(W?0:1);saveProf(P)}catch(e){}
+ if(ONLINE()&&D.B.id)try{await sbReq('rpc/record_duel',{method:'POST',body:{p_id:D.B.id,p_won:W}})}catch(e){}}
+
 const TOSS=false;
 const SITE={name:'K리그 감독에서 유럽 최정상 감독되기',donate:{bank:'카카오뱅크',no:'3333-30-2664318',holder:''},insta:'https://www.instagram.com/halftime_magazinezip/',x:'',made:'ovwen'};
 function tweak(n){const t=String(n).trim(),c=t.charCodeAt(t.length-1)-0xAC00;if(c<0||c>11171)return t;
@@ -1609,6 +1676,8 @@ Object.assign(ACT,{capture:()=>showCapture(),
  capsave:()=>{const u=($('#capimg')||{}).src;if(!u)return;try{const a=document.createElement('a');a.href=u;a.download=`감독커리어_${SAFE(S.name)}.png`;document.body.appendChild(a);a.click();a.remove();toast('이미지를 저장했어요. 안 되면 이미지를 길게 눌러 주세요')}catch(e){toast('이미지를 길게 눌러 저장해 주세요')}},
  capshare:async()=>{const u=($('#capimg')||{}).src;if(!u)return;try{const bs=atob(u.split(',')[1]),ar=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)ar[i]=bs.charCodeAt(i);const b=new Blob([ar],{type:'image/png'}),f=new File([b],'career.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'내 감독 커리어',text:'K리그 감독에서 유럽 최정상 감독되기'});return}}catch(e){}toast('이 기기에서는 공유가 안 돼요. 이미지 저장 후 공유해 주세요')}});
 
+Object.assign(ACT,{rkreg:()=>rankReg(),rkretry:()=>{const b=$('#rkbox');if(b)b.outerHTML=rankCardHTML()},rankon:()=>showRankOnline(),rkw:d=>{RKW=d.k==='wk'?'wk':'all';showRankOnline()},rival:d=>showRival(d.id),
+ duel:()=>{if(DUEL&&!DUEL.end)return;DUEL=null;if(!RIV){toast('상대를 다시 골라 주세요');return}startDuel()},duelskip:()=>{if(DUEL)DUEL.fast=true},duelout:()=>{DUEL=null;layer.classList.remove('on');layer.innerHTML='';render()}});
 /* ===== 시작 ===== */
 S=loadSave();if(S&&!S.done){migrate();rebuild();save();render()}else{S=null;showTitle()}
 })();
