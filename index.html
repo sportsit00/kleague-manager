@@ -261,7 +261,7 @@ const LG={
  NL:{n:'네덜란드 리그',tag:'NED',top:79,bot:62,reg:8,c:['아야크스','PSV 에인트호픈','페예노르드','AZ 알크마라','FC 위트레이트','FC 트벤타','FC 흐로닝어','ADO 덴 하그','빌럼 III','NAC 브레타','MVV 마스트리히트','SC 헤렌빈']},
  PT:{n:'포르투갈 리그',tag:'POR',top:78,bot:60,reg:9,c:['스포르팅 CB','벤피까','FC 포르토','SC 브라강','비토리아 기마랑에스','아카데미코','SC 파루','CS 마리티모','아모라 FK','UD 레이리오','에스토릴 프라이우','CD 나시오나우']}};
 const LG2={
- KR2:{up:'KR',n:'K리그2',tag:'KO2',top:62,bot:48,c:['수원 삼승','서우 이랜들','부산 아이파크','전남 드래건스','성남 FB','충남 아상','경남 FK','김해 FB','천안 시티즈','안산 그리너즈','화성 FK','김포 FB']},
+ KR2:{up:'KR',n:'K리그2',tag:'KO2',top:62,bot:48,c:['수원 삼승','서우 이랜들','부산 아이파크','전남 드래건스','성남 FB','충남 아상','경남 FK','김해 FB','천안 시티즈','안산 그리너즈','화성 FK','FC 푸른길']},
  JP2:{up:'JP',n:'일본 2부 리그',tag:'JP2',top:64,bot:50,c:['시미즈 에스펄즈','나가사키 V','제프 유나이틴 지바','야마가타 몬테디오','도쿠시마 보르티스','미토 홀리혹','이와키 FC','오이타 트리니타','야마구치 레노파','도쿄 베르디스','요코하마 FB','후쿠이 유나이틴']},
  SA2:{up:'SA',n:'사우디 2부 리그',tag:'SA2',top:66,bot:52,c:['알 오카디드','알 카이바르','알 아르다','알 칼리즈','알 바티인','알 자바르','알 하지름','알 오루바','알 쇼알라','알 아흐다드','알 리야드','알 야마마']},
  EN2:{up:'EN',n:'잉글랜드 챔피언십',tag:'EN2',top:73,bot:62,c:['셰필드 유나이틴','샌덜랜드','QPR 레인저스','미들스브러','노리치 시티즌','블랙번 로버즈','웨스트 브로미치','스토크 시티','밀월 FC','와트퍼드','스완시 시티','프레스턴 노스엔드']},
@@ -301,9 +301,10 @@ function applyRoster(){if(typeof ROST==='undefined'||S.rlock)return;const used=n
  for(const c of Object.values(S.clubs)){const r=ROST[c.n];if(!r)continue;const kr=c.lg==='KR'||c.lg==='KR2',g=r.split('/');
   [G,D,M_,F].forEach((pos,i)=>{const names=(g[i]||'').split(',').filter(Boolean);const L=sq(c.id).filter(p=>p.p===pos&&!p.mv&&(kr||!p.star)).sort((a,b)=>b.o-a.o);
    const stT=new Set(sq(c.id).filter(p=>p.star&&!kr).map(p=>p.n)),tl=x=>{const t=x.split(' ').pop();return t.length>2?t.slice(1):'~'},stL=new Set(sq(c.id).filter(p=>p.star&&!kr).map(p=>tl(p.n))),kd=x=>{const t=x.split(' ');return t[0]+'|'+t[t.length-1].slice(0,2)},stD=new Set(sq(c.id).filter(p=>p.star&&!kr).map(p=>kd(p.n)));let k=0;
-   for(const nm of names){const q=L[k];if(!q)break;if(!kr&&(stT.has(nm)||stL.has(tl(nm))||stD.has(kd(nm))))continue;if(used.has(nm))continue;used.add(nm);q.n=nm;q.rn=2;k++}
+   for(const nm of names){const q=L[k];if(!q)break;if(!kr&&(stT.has(nm)||stL.has(tl(nm))||stD.has(kd(nm))))continue;if(used.has(nm)&&c.n!=='FC 푸른길')continue;used.add(nm);q.n=nm;q.rn=2;k++}
    for(let j=k;j<L.length;j++){const q=L[j];if(q.rn===1){q.n=nameFor(LG[c.lg].reg);q.rn=0}}})}
- for(const p of Object.values(S.players))if(p.rn===2)p.rn=1}
+ for(const p of Object.values(S.players))if(p.rn===2)p.rn=1;pgFix()}
+function pgFix(){const c=Object.values(S.clubs).find(x=>x.n==='FC 푸른길');if(!c||c.capFix)return;const L=sq(c.id),ace=L.find(p=>p.n==='신진수');if(!ace)return;const mx=Math.max(...L.map(p=>p.o));ace.o=Math.max(ace.o,Math.round(mx+5));ace.pt=Math.max(ace.pt,ace.o+6);ace.a=Math.min(ace.a,26);c.cap=ace.id;c.capFix=1}
 /* ===== 포메이션·전술 ===== */
 const FORMS=['4-3-3','4-4-2','4-2-3-1','3-5-2'];
 const FORM={'4-3-3':{att:2,mid:0,def:-1},'4-4-2':{att:0,mid:0,def:0},'4-2-3-1':{att:0,mid:2,def:1},'3-5-2':{att:1,mid:2,def:-2}};
@@ -534,9 +535,9 @@ function uRun(my){const U=S.ucl;if(!U||U.s!==S.season||U.i>=UST.length)return;co
  U.i++}
 function uFinish(){if(!S.ucl||S.ucl.s!==S.season)uclSetup();let g=0;while(S.ucl.i<UST.length&&g++<30)uRun(null);const U=S.ucl;return{champ:U.champ,final:U.final,myR:U.myR,v:2}}
 function applyRound(my){runSlot(my?{g:my,cup:false}:null)}
-const ACH=[['kr','K리그 우승','K리그 정상에 오름'],['cup','챔피언스컵 우승','챔피언스컵 정상에 오름'],['eu','유럽 진출','유럽 리그 팀의 감독이 됨'],['eul','유럽 리그 우승','유럽 리그에서 우승'],['t2','리그 3회 우승','통산 리그 우승 3회'],['w100','통산 150승','감독으로 통산 150승'],['dcup','국내컵 2회 우승','FA컵 같은 국내 컵 대회 통산 2회 우승']];
+const ACH=[['kr','K리그 우승','K리그 정상에 오름'],['cup','챔피언스컵 우승','챔피언스컵 정상에 오름'],['eu','유럽 진출','유럽 리그 팀의 감독이 됨'],['eul','유럽 리그 우승','유럽 리그에서 우승'],['t2','리그 3회 우승','통산 리그 우승 3회'],['w100','통산 150승','감독으로 통산 150승'],['dcup','국내컵 2회 우승','FA컵 같은 국내 컵 대회 통산 2회 우승'],['promo','팀 승격시키기','2부 리그 팀을 1부로 승격시킴']];
 const EUL=['EN','ES','DE','IT','FR','NL','PT'];
-function checkGoals(){if(!S)return;S.ach=S.ach||{};const H=S.hist||[],ok={kr:H.some(h=>h.title&&h.lg==='KR'),cup:(S.career.cups||0)>=1,eu:EUL.includes(S.lg)||H.some(h=>EUL.includes(h.lg)),eul:H.some(h=>h.title&&EUL.includes(h.lg)),t2:(S.career.lt||0)>=3,w100:(S.rec.w||0)>=150,dcup:(S.career.dom||0)>=2};
+function checkGoals(){if(!S)return;S.ach=S.ach||{};const H=S.hist||[],ok={kr:H.some(h=>h.title&&h.lg==='KR'),cup:(S.career.cups||0)>=1,eu:EUL.includes(S.lg)||H.some(h=>EUL.includes(h.lg)),eul:H.some(h=>h.title&&EUL.includes(h.lg)),t2:(S.career.lt||0)>=3,w100:(S.rec.w||0)>=150,dcup:(S.career.dom||0)>=2,promo:H.some(h=>isLow(h.lg)&&h.pos<=2)};
  if(S.gv!==2){for(const k in ok)if(!ok[k])delete S.ach[k];S.gv=2}
  for(const k in ok)if(ok[k])unlock(k)}
 const goalsDone=()=>ACH.filter(a=>S.ach&&S.ach[a[0]]).length;
@@ -601,7 +602,7 @@ function applyStars(){for(const c of Object.values(S.clubs)){const L=STARS[c.n];
 
 const STARFIX={"엘링 할란": "엘링 홀란", "로드로 에르난": "로드리", "마테우스 쿠나": "마테우스 쿠냐", "알레한드로 가르나초스": "알레한드로 가르나초", "무함마드 살라": "모하메드 살라", "부카요 사쿠": "부카요 사카", "데클란 라이즈": "데클런 라이스", "윌리암 살리바": "윌리엄 살리바", "빅토르 요케레시": "빅토르 요케레스", "엔조 페르난데즈": "엔조 페르난데스", "데얀 쿨루셰프스키": "데얀 쿨루셉스키", "크리스티안 로메르": "크리스티안 로메로", "알렉산데르 이삭": "알렉산데르 이사크", "브루누 기마랑엥스": "브루누 기마랑이스", "황희천": "황희찬", "미토모 카오루": "미토마 가오루", "저로드 보웬": "제러드 보웬", "킬리안 엠바페": "킬리안 음바페", "비니시우스 주니어": "비니시우스 주니오르", "티보 쿠르투": "티보 쿠르투아", "라밍 야말레": "라민 야말", "페드루 곤살레스": "페드리", "마르크 테르 슈테겐": "마르크안드레 테어 슈테겐", "로베르트 레반도프스": "로베르트 레반도프스키", "앙투안 그리즈망": "앙투안 그리에즈만", "쿠보 타케후사": "쿠보 다케후사", "헤리 케인": "해리 케인", "김민제": "김민재", "자말 무지알라": "자말 무시알라", "율리앙 브란트": "율리안 브란트", "오마르 마르무즈": "오마르 마르무시", "정우연": "정우영", "이재선": "이재성", "라우타루 마르티네스": "라우타로 마르티네스", "니콜라 바렐로": "니콜로 바렐라", "얀 좀메르": "얀 좀머", "두샨 블라호비츠": "두샨 블라호비치", "케빈 더 브라윈": "케빈 더 브라위너", "로멜 루카쿠": "로멜루 루카쿠", "파울로 디발레": "파울로 디발라", "이강윤": "이강인", "우스만 뎀벨": "우스만 뎀벨레", "잔루이지 도나룸마": "잔루이지 돈나룸마", "메이슨 그린우즈": "메이슨 그린우드", "알렉상드르 라카제": "알렉상드르 라카제트", "페드루 곤살비스": "페드루 곤살베스", "크리스티앙 호나우도": "크리스티아누 호날두", "사디오 마니": "사디오 마네", "네이마리뉴": "네이마르", "칼리도 쿨리바리": "칼리두 쿨리발리", "리야드 마흐리즈": "리야드 마레즈", "카림 벤제맘": "카림 벤제마", "은골로 캉데": "엔골로 캉테", "오사쿠 유야": "오사코 유야", "세르게이 밀린코비치": "세르게이 밀린코비치사비치", "플로리안 비르트": "플로리안 비르츠", "필 포덴": "필 포든", "브루누 페르난드스": "브루누 페르난데스", "니코 윌리엄즈": "니코 윌리엄스", "훌리안 알바레즈": "훌리안 알바레스", "알레한드로 그리말디": "알레한드로 그리말도", "뤼크 더 용": "뤼크 더용", "비치냐": "비티냐", "알리송 베커": "알리송 베케르", "버질 판 다이크": "버질 판다이크"};
 /* 실제 선수 명단 (자동 병합) */
-const ROST={
+const ROST={'FC 푸른길':'김준호,오믿음/임후,선창우,이동오,김민석,한영진,기훈,이정현/김상윤,조우현,박진우,임경무,김태완/신진수,조석형,김병자,박지원,이수철',
 '맨체스타 시티':'잔루이지 도나룸마,마커스 베티넬리,헤로니모 룰리/루벤 디아스,마르크 게히,아부코디르 후사노프,리코 루이스,니코 오라일리,호스코 그바르디올,라얀 아이트누리,비토르 레이스,조시 윌슨에스브랜드/엘리엇 앤더슨,마테오 코바치치,아유브 부아디,라얀 셰르키,엔소 페르난데스,마테우스 누네스/엘링 홀란,제레미 두쿠,일리만 은디아예,앙투안 세메뇨,필 포든,알란,라이언 매이두',
 '맨체스타 유나이틴':'센 라멘스,카를 달로,톰 히튼,더모 미/디오고 달로,누사이르 마즈라위,마티스 더 리흐트,루크 쇼,해리 매과이어,리산드로 마르티네스,파트릭 도르구/카를로스 발레바,브루노 페르난데스,메이슨 마운트,안드레이 산투스,유리 티엘레망스,마누엘 우가르테/마커스 래시퍼드,마테우스 쿠냐,브라이언 음뵈모,베냐민 세슈코,요슈아 지르크지,아마드',
 '리버플':'알리송 베커,기오르기 마마르다슈빌리,프레디 우드먼,비테슬라프 야로슈/로날드 아라우호,코너 브래들리,루크 체임버스,제레미 프림퐁,조 고메즈,밀로시 케르케스,코스타스 치미카스,버질 판 다이크/와타루 엔도,라이언 흐라번베르흐,알렉시스 맥앨리스터,도미크 소보슬라이,플로리안 비르츠,제임스 매코넬,아이작 마바이아/브래들리 바르콜라,페데리코 키에사,위고 에키티케,코디 호흐포,알렉산더 이삭,빅토르 무뇨스',
@@ -924,7 +925,8 @@ function stepMinute(m){m.min++;if(m.dirty||m.min%5===1)recalc(m);
 /* ===== 새 커리어 ===== */
 function setTarget(){const c=myC(),r=1+Object.values(S.clubs).filter(x=>x.lg===S.lg&&x.s>c.s).length;S.tgt=clamp(r-2,1,10)}
 function startNew(){S={clubs:{},players:{}};initWorld();
- Object.assign(S,{club:CF.club,lg:'KR',name:CF.name.trim()||'감독',rep:30,conf:60,form:'4-3-3',ment:'bal',season:1,news:[],ach:{},hist:[],rec:{w:0,d:0,l:0},career:{lt:0,cups:0},done:false,xi:null,cupLast:null});
+ const CLG=CF.lg||'KR',cid=(Object.values(S.clubs).find(c=>c.lg===CLG&&c.n===LG[CLG].c[CF.club-1])||{id:CF.club}).id;
+ Object.assign(S,{club:cid,lg:CLG,name:CF.name.trim()||'감독',rep:30,conf:60,form:'4-3-3',ment:'bal',season:1,news:[],ach:{},hist:[],rec:{w:0,d:0,l:0},career:{lt:0,cups:0},done:false,xi:null,cupLast:null});
  seasonSetup();setTarget();news(`${myC().n}의 감독으로 부임했어요.`);save()}
 
 /* ===== 경기 후 정산 ===== */
@@ -1148,7 +1150,7 @@ function vHome(){const c=myC(),me=myEv(),fx=me.fx,home=fx[0]===S.club,o=clubOf(h
  <div class="cta"><button class="btn pri block" data-act="prep">경기 준비</button><div style="height:8px"></div><div class="row" style="gap:8px"><button class="btn block sm2 grow" data-act="quick1">⚡ 다음 경기 바로 진행</button><button class="btn ghost block sm2 grow" data-act="autoask">시즌 보내기</button></div><div style="height:8px"></div><button class="btn block sm2" data-act="skip10">⏩ 10경기 건너뛰기</button></div>`}
 
 /* ===== 스쿼드 ===== */
-function prow(p,act='pl',extra=''){return `<button class="pr" data-act="${act}" data-id="${p.id}">${ptag(p.p)}<span class="nmx"><b>${esc(p.n)}</b><span>${p.a}세${p.p2?' · 보조 '+p.p2:''} · ${roleOf(p)[1]} · 한계 ${Math.round(p.pt)}${p.inj>0?' · 부상 '+p.inj+'주':''}${p.ap?` · ${p.ap}경기 ${p.g}골 ${p.as}도움`:''}</span></span>${p.inj>0?'<span class="tag r">부상</span>':fib(p)}${extra}${ovb(p.o)}</button>`}
+function prow(p,act='pl',extra=''){return `<button class="pr" data-act="${act}" data-id="${p.id}">${ptag(p.p)}<span class="nmx"><b>${esc(p.n)}${(S.clubs[p.c]||{}).cap===p.id?' Ⓒ':''}</b><span>${p.a}세${p.p2?' · 보조 '+p.p2:''} · ${roleOf(p)[1]} · 한계 ${Math.round(p.pt)}${p.inj>0?' · 부상 '+p.inj+'주':''}${p.ap?` · ${p.ap}경기 ${p.g}골 ${p.as}도움`:''}</span></span>${p.inj>0?'<span class="tag r">부상</span>':fib(p)}${extra}${ovb(p.o)}</button>`}
 function recForm(cid){const V=FORMS.map(f=>{const xi=autoXI(cid,f,false);return[f,xi.reduce((a,p,i)=>a+(can(p,FSL[f][i])?p.o:p.o-30),0)]}),mx=Math.max(...V.map(v=>v[1])),ok=V.filter(v=>v[1]>=mx-4);const c=S.clubs[cid],h=(hash('rf'+(c?c.n:cid))>>>0);return ok[h%ok.length][0]}
 function vSquad(){const s=sq(S.club),xl=myXI(),xi=new Set(xl.map(p=>p.id));const O=['GK','DF','MF','FW'];const bench=s.filter(p=>!xi.has(p.id)).sort((a,b)=>O.indexOf(a.p)-O.indexOf(b.p)||b.o-a.o);
  const RF=recForm(S.club),avg=Math.round(xl.reduce((a,p)=>a+p.o,0)/11),bd=boardSVG(xl,FSL[S.form],'sqs');
@@ -1223,7 +1225,7 @@ function showOfferRes(r,id){sheet(`<h2>${r.ok?'성사!':'제안 결과'}</h2><di
 function showPlayer(id){const p=S.players[id];if(!p)return;const mine=p.c===S.club,f=val(p),cl=clubOf(p.c);
  const act=mine?'':(p.loan?'<div class="sm mut c" style="margin:8px 0">임대 중인 선수라 영입할 수 없어요.</div>':`<button class="btn pri block" style="margin:10px 0" data-act="mkoffer" data-id="${id}">💼 이적 제안하기</button>`);
  const A=attrs(p),top=A.slice().sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
- sheet(`<div class="row">${ptag(p.p)}<h2 style="margin:0">${esc(p.n)}</h2></div><div class="sub">${p.a}세 · 주 ${p.p}${p.p2?' · 보조 '+p.p2:''} · ${cl.n} · ${LG[cl.lg].n}</div>
+ sheet(`<div class="row">${ptag(p.p)}<h2 style="margin:0">${esc(p.n)}</h2>${cl.cap===p.id?'<span class="tag g">주장</span>':''}</div><div class="sub">${p.a}세 · 주 ${p.p}${p.p2?' · 보조 '+p.p2:''} · ${cl.n} · ${LG[cl.lg].n}</div>
  <div class="grid3"><div class="tile"><b style="color:${ac(p.o)}">${Math.round(p.o)}</b><span>현재 능력</span></div><div class="tile"><b>${Math.round(p.pt)}</b><span>성장 한계</span></div><div class="tile"><b style="font-size:16px">${fmt(f)}</b><span>선수 가치</span></div></div>
  <div class="card" style="margin-top:12px"><h3>세부 능력치 <em>강점 ${top.join('·')}</em></h3>${A.map(([k,v])=>`<div class="meter"><span class="mut" style="width:62px">${k}</span>${bar(v,attrCol(v))}<b>${v}</b></div>`).join('')}</div>
  <div class="card"><h3>상태</h3>${meter('컨디션',p.fi,'var(--good)')}<div class="sm mut">${p.inj>0?'부상 '+p.inj+'주 남음':'건강해요'} · 이번 시즌 ${p.ap}경기 ${p.g}골 ${p.as}도움</div></div>
@@ -1408,7 +1410,7 @@ function mgrMatch(){const M=S.ms,cl=v=>Math.max(0,Math.min(1,v)),F={};
 function endCareer(win){S.done=true;save();const r=S.rec,lt=S.career.lt||0,gd=goalsDone(),t=win?'전설의 감독':gd>=5?'월드클래스 감독':gd>=3?'우승 감독':gd>=1?'도전하는 감독':'떠돌이 감독';
  const MM=mgrMatch(),mm=MM[0];
  const txt=`[K리그 감독에서 유럽 최정상 감독되기] ${S.name} 감독 — ${win?'미션 성공':'미션 실패'} · ${t} · 닮은 감독 ${mm.n} · 커리어 목표 ${gd}/${ACH.length} · ${S.hist.length}시즌 ${r.w}승 ${r.d}무 ${r.l}패 · 리그 우승 ${lt}회 · 챔피언스컵 ${S.career.cups}회`;
- sheet(`<h2>${win?'🏆 미션 성공!':'⏰ '+MAXS+'시즌 종료 · 은퇴'}</h2><div class="card c" style="padding:14px"><b>${win?S.hist.length+'시즌 만에 7개 목표를 모두 이뤘어요!':'시간 안에 목표를 다 이루지 못했어요 ('+gd+'/'+ACH.length+'). 다음 커리어에서 다시 도전해 보세요.'}</b></div><div class="sub">${S.hist.length}시즌 커리어 · 목표 ${gd}/${ACH.length}</div>${(()=>{const P=profNow(),o=mgrOvr(P.pts);return `<div class="card c" style="padding:16px"><div class="mut sm">최종 감독 OVR</div><div style="font-size:54px;font-weight:900;line-height:1.1;color:var(--gold)">${o}</div><div class="mut sm">${S.cmp?'이번 커리어 감독 점수 '+S.cmp+'점 · ':''}통산 ${P.pts}점</div></div>`})()}<div class="card c"><div style="font-size:22px;font-weight:900;color:var(--gold)">${t}</div>${win?'<div class="sm mut" style="margin-top:6px">7가지 목표를 모두 이뤘어요. 커리어가 완성됐어요.</div>':''}</div><div class="card">${ACH.map(([id,n])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${S.ach[id]?'★':'·'} ${n}</span><span class="mut sm">${S.ach[id]?S.ach[id]+'시즌':'미달성'}</span></div>`).join('')}</div>
+ sheet(`<h2>${win?'🏆 미션 성공!':'⏰ '+MAXS+'시즌 종료 · 은퇴'}</h2><div class="card c" style="padding:14px"><b>${win?S.hist.length+'시즌 만에 '+ACH.length+'개 목표를 모두 이뤘어요!':'시간 안에 목표를 다 이루지 못했어요 ('+gd+'/'+ACH.length+'). 다음 커리어에서 다시 도전해 보세요.'}</b></div><div class="sub">${S.hist.length}시즌 커리어 · 목표 ${gd}/${ACH.length}</div>${(()=>{const P=profNow(),o=mgrOvr(P.pts);return `<div class="card c" style="padding:16px"><div class="mut sm">최종 감독 OVR</div><div style="font-size:54px;font-weight:900;line-height:1.1;color:var(--gold)">${o}</div><div class="mut sm">${S.cmp?'이번 커리어 감독 점수 '+S.cmp+'점 · ':''}통산 ${P.pts}점</div></div>`})()}<div class="card c"><div style="font-size:22px;font-weight:900;color:var(--gold)">${t}</div>${win?'<div class="sm mut" style="margin-top:6px">7가지 목표를 모두 이뤘어요. 커리어가 완성됐어요.</div>':''}</div><div class="card">${ACH.map(([id,n])=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${S.ach[id]?'★':'·'} ${n}</span><span class="mut sm">${S.ach[id]?S.ach[id]+'시즌':'미달성'}</span></div>`).join('')}</div>
  <div class="card c" style="padding:16px"><div class="mut sm">나와 닮은 감독</div><div style="font-size:26px;font-weight:900;margin:6px 0 2px;color:var(--gold)">${esc(mm.n)}</div><div class="sm" style="margin-bottom:6px">스타일 일치도 <b>${mm.p}%</b></div><div class="mut sm">${esc(mm.d)}</div><div class="sm mut" style="margin-top:10px">그다음으로 닮은 감독: ${esc(MM[1].n)} ${MM[1].p}% · ${esc(MM[2].n)} ${MM[2].p}%</div></div>
  <div class="card"><div class="grid4"><div class="tile"><b>${r.w}</b><span>승</span></div><div class="tile"><b>${r.d}</b><span>무</span></div><div class="tile"><b>${r.l}</b><span>패</span></div><div class="tile"><b>${lt}</b><span>리그 우승</span></div></div></div>
  <div class="sm mut" style="margin-bottom:12px;word-break:break-all">${esc(txt)}</div><button class="btn pri block" data-act="capture">📸 기록 카드 저장하기</button><div style="height:8px"></div><button class="btn block" data-act="copy" data-t="${esc(txt)}">기록 복사하기</button><div style="height:8px"></div><button class="btn pri block" data-act="resetgo">새 커리어 시작</button>`)}
@@ -1430,7 +1432,7 @@ function tweak(n){const t=String(n).trim(),c=t.charCodeAt(t.length-1)-0xAC00;if(
  if(vo===18&&ini===9&&!jo)return t.slice(0,-1)+'즈';if(vo===20){if(jo===4)j=21;else if(jo===21)j=4;else v=5}else if(VM[vo]!==undefined)v=VM[vo];else if(jo===4)j=21;else if(jo===21)j=4;else return t;
  return t.slice(0,-1)+String.fromCharCode(0xAC00+ini*588+v*28+j)}
 if(TOSS){SITE.insta='';SITE.donate={no:''};
- for(const k of Object.keys(ROST))ROST[k]=ROST[k].split('/').map(g=>g.split(',').map(tweak).join(',')).join('/');
+ for(const k of Object.keys(ROST))if(k!=='FC 푸른길')ROST[k]=ROST[k].split('/').map(g=>g.split(',').map(tweak).join(',')).join('/');
  for(const k of Object.keys(STARS))for(const q of STARS[k])q[0]=tweak(q[0]);
  if(typeof STARFIX!=='undefined')for(const k of Object.keys(STARFIX))delete STARFIX[k]}
 const IC={notice:'<svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10H4zM17 9a4 4 0 010 6"/></svg>',insta:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg>',gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>'};
@@ -1441,9 +1443,9 @@ function stageTick(i){const ns=document.querySelectorAll('#road .rn');if(!ns.len
 function showTitle(){const sv=loadSave(),has=sv&&!sv.done;layer.classList.add('on');
  layer.innerHTML=`<div class="sh"><div class="tt"><b>${SITE.name}</b>${TOSS?'':'<button class="sub" data-act="donate">☕ 개발자에게 커피 한 잔</button>'}</div>${icons()}</div>
  <div class="sbody"><div class="hero2"><div class="kick">FOOTBALL MANAGER CAREER</div><h1><em>K리그</em> 감독에서<br>유럽 최정상<br>감독되기</h1><p>K리그 하위권 팀의 감독이 되어<br>챔피언스컵과 유럽 무대까지 올라가세요.</p>
- <div class="pills"><span>20개 리그</span><span>240개 구단</span><span>목표 7개</span></div></div>
+ <div class="pills"><span>20개 리그</span><span>240개 구단</span><span>목표 ${ACH.length}개</span></div></div>
  ${rankCard(3)}
- <div class="card"><h3><em>커리어 로드맵</em><span>20시즌 안에 7개 목표를 모두 달성하면 성공</span></h3><div class="road" id="road"><div class="rl"><i id="roadl"></i></div>${STG.map((s,i)=>`<div class="rn${i===0?' on':''}"><span class="ic">${s[0]}</span><div><b>${s[2]}</b><div class="mut sm">${s[1]}</div></div></div>`).join('')}</div></div>
+ <div class="card"><h3><em>커리어 로드맵</em><span>20시즌 안에 ${ACH.length}개 목표를 모두 달성하면 성공</span></h3><div class="road" id="road"><div class="rl"><i id="roadl"></i></div>${STG.map((s,i)=>`<div class="rn${i===0?' on':''}"><span class="ic">${s[0]}</span><div><b>${s[2]}</b><div class="mut sm">${s[1]}</div></div></div>`).join('')}</div></div>
  <div class="card"><h3><em>달성할 목표</em></h3>${ACH.map(x=>`<div class="row" style="padding:9px 0;border-bottom:1px solid #24252b"><span style="color:var(--gold)">☆</span><span class="grow"><b style="font-size:14px">${x[1]}</b><div class="mut sm">${x[2]}</div></span></div>`).join('')}</div>
  <div class="sfoot"><b>${SITE.name}</b><br>나만의 축구 감독 커리어 시뮬레이션<br>made by ${SITE.made}<div class="ln"><button data-act="guide">게임 가이드</button><button data-act="notice">공지</button>${TOSS?'':'<button data-act="donate">개발자 응원하기</button>'}${SITE.insta?`<button data-act="link" data-u="${SITE.insta}">문의</button>`:''}</div>
  팀·선수 이름은 실제와 비슷한 가상의 이름이에요. 기록은 이 브라우저에 저장돼요.</div></div>
@@ -1453,7 +1455,7 @@ function showDonate(){const D=SITE.donate,ok=D.no;
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 10px;font-size:21px">☕ 개발자에게 커피 사주기</h2><div class="mut" style="font-size:14px;line-height:1.65;padding-right:30px">즐겁게 즐기셨다면 커피 한 잔 값으로 응원해 주세요. 더 재밌는 시즌을 만드는 데 큰 힘이 돼요.</div>
  <div class="acct">${ok?`<small>${esc(D.bank)}${D.holder?' · '+esc(D.holder):''}</small><b>${esc(D.no)}</b>`:`<small>응원 계좌</small><b style="font-size:16px;color:var(--mut);letter-spacing:0">곧 준비돼요</b>`}</div>
  <button class="btn pri block" data-act="copyacc" ${ok?'':'disabled'}>계좌번호 복사하기</button></div>`)}
-function showNotice(){const N=[['12.18','챔피언스컵이 진짜 챔스처럼','36개 팀 리그 페이즈 8경기 → 플레이오프 → 16강·8강·4강 홈·원정 → 단판 결승. 시즌 중에 내 팀이 직접 경기를 치르고, 리그 탭에서 순위표와 대진을 볼 수 있어요.'],['12.16','리그 경기 수와 컵 대회 추가','리그별 실제 경기 수(34~38경기)로 시즌이 길어졌고, 국내컵·리그컵·슈퍼컵이 일정에 들어왔어요.'],['12.16','커리어 목표 7개와 엔딩','챔피언스컵 우승, 유럽 진출 등 7개 목표를 모두 달성하면 커리어가 끝나요.'],['12.16','스카우터 시스템','이적시장 대신 스카우터가 추천하는 선수를 승인·거절해서 영입해요.'],['12.15','주요 구단 로스터','주요 구단 선수 이름을 실제와 비슷하게 채웠어요. 나머지는 계속 채우는 중이에요.']];
+function showNotice(){const N=[['12.18','K리그2 시작 · 승격 목표 추가','처음 시작할 때 K리그2 팀도 고를 수 있어요. 커리어 목표에 \'팀 승격시키기\'가 추가됐어요. K리그2에 FC 푸른길이 새로 들어왔어요.'],['12.18','챔피언스컵이 진짜 챔스처럼','36개 팀 리그 페이즈 8경기 → 플레이오프 → 16강·8강·4강 홈·원정 → 단판 결승. 시즌 중에 내 팀이 직접 경기를 치르고, 리그 탭에서 순위표와 대진을 볼 수 있어요.'],['12.16','리그 경기 수와 컵 대회 추가','리그별 실제 경기 수(34~38경기)로 시즌이 길어졌고, 국내컵·리그컵·슈퍼컵이 일정에 들어왔어요.'],['12.16','커리어 목표 7개와 엔딩','챔피언스컵 우승, 유럽 진출 등 7개 목표를 모두 달성하면 커리어가 끝나요.'],['12.16','스카우터 시스템','이적시장 대신 스카우터가 추천하는 선수를 승인·거절해서 영입해요.'],['12.15','주요 구단 로스터','주요 구단 선수 이름을 실제와 비슷하게 채웠어요. 나머지는 계속 채우는 중이에요.']];
  sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">공지</h2>${N.map(n=>`<div class="nt"><div class="d">${n[0]}</div><b>${n[1]}</b><p>${n[2]}</p></div>`).join('')}</div>`)}
 function showGuide(){sheet(`<div style="position:relative"><button class="ib xbtn" data-act="shut" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 style="margin:0 0 6px;font-size:21px">게임 가이드</h2>
  ${[['경기','홈에서 경기 준비를 누르면 스타일 카드 하나로 전술을 정해요. ⚡로 빠르게 넘길 수도 있어요.'],['스쿼드','전술판에서 선수를 눌러 자리를 바꿔요. 선수는 자기 포지션에서만 뛸 수 있어요. 추천 포메이션(⭐)으로 한 번에 저장할 수도 있어요.'],['스카우트','스카우터가 추천하는 선수를 보고 승인하거나 거절해요. 예산 안에서만 영입돼요.'],['시즌','리그와 컵 대회를 치르고, 시즌이 끝나면 목표 달성 여부로 이사회 신뢰가 바뀌어요.'],['목표','커리어 7개 목표를 모두 달성하면 엔딩이에요. 신뢰가 바닥이면 해임돼요.']].map(x=>`<div class="nt"><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div>`)}
@@ -1463,11 +1465,13 @@ function showSettings(){const inG=!!S&&!layer.classList.contains('on');
  ${R('rank','주간 랭킹','감독 점수와 OVR')}${R('guide','게임 가이드','처음이라면 한 번 읽어 보세요')}${R('notice','공지','업데이트 소식')}${TOSS?'':R('donate','☕ 개발자 응원하기','커피 한 잔으로 응원해요')}
  ${inG?R('tab2','커리어 기록','목표와 지난 시즌 기록',' data-t="career"')+R('totitle','타이틀로 가기','진행 상황은 자동 저장돼요'):''}
  ${SITE.insta?R('link','문의하기','인스타그램 DM',` data-u="${SITE.insta}"`):''}</div>`)}
-function showCreate(){const L=LG.KR;
- layer.innerHTML=`<div style="flex:1;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 20px"><h2 style="margin:0 0 4px">감독 부임</h2><div class="mut sm" style="margin-bottom:14px">K리그 팀에서 시작해요.</div>
+function showCreate(){const lgs=['KR','KR2'];
+ const lst=lk=>{const L=LG[lk];return L.c.map((n,i)=>{const s=L.top-(L.top-L.bot)*(i/11);const lv=lk==='KR2'?(i<4?'승격 후보':i<8?'중위권':'약팀'):(i<4?'강팀':i<8?'중위권':'약팀');const on=(CF.lg||'KR')===lk&&CF.club===i+1;
+  return `<button class="pick ${on?'on':''}" data-act="cclub" data-lg="${lk}" data-id="${i+1}">${crest({id:lk==='KR'?i+1:i+121,n},36)}<span class="grow"><b>${esc(n)}</b><span class="d">전력 약 ${Math.round(s)} · 예산 ${fmt(bud0(lk,s))}</span></span><span class="tag ${i<4?'g':i<8?'w':'r'}">${lv}</span></button>`}).join('')};
+ layer.innerHTML=`<div style="flex:1;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 20px"><h2 style="margin:0 0 4px">감독 부임</h2><div class="mut sm" style="margin-bottom:14px">K리그1 또는 K리그2 팀에서 시작해요.</div>
  <div class="card"><h3>이름</h3><input id="nm" class="field" maxlength="12" placeholder="예: 김감독" value="${esc(CF.name)}"></div>
- <div class="card"><h3>맡을 팀</h3><div class="opts3">${L.c.map((n,i)=>{const s=L.top-(L.top-L.bot)*(i/11);const lv=i<4?'강팀':i<8?'중위권':'약팀';
-  return `<button class="pick ${CF.club===i+1?'on':''}" data-act="cclub" data-id="${i+1}">${crest({id:i+1,n},36)}<span class="grow"><b>${n}</b><span class="d">전력 약 ${Math.round(s)} · 예산 ${fmt(bud0('KR',s))}</span></span><span class="tag ${i<4?'g':i<8?'w':'r'}">${lv}</span></button>`}).join('')}</div></div>
+ <div class="card"><h3>K리그1</h3><div class="opts3">${lst('KR')}</div></div>
+ <div class="card"><h3>K리그2 <span class="mut sm" style="font-weight:500">· 승격에 도전해요</span></h3><div class="opts3">${lst('KR2')}</div></div>
  <button class="btn pri block" data-act="go" ${CF.club?'':'disabled'}>부임하기</button><div style="height:8px"></div><button class="btn ghost block" data-act="title">뒤로</button></div>`}
 
 /* ===== 클릭 처리 ===== */
@@ -1519,9 +1523,9 @@ const ACT={
  resetgo:()=>{closeSheet();try{localStorage.removeItem(KEY)}catch(e){}S=null;M=null;CF={name:'',club:0};showTitle();showCreate()},
  cont:()=>{S=loadSave();migrate();rebuild();layer.classList.remove('on');layer.innerHTML='';tab='home';render()},
  create:()=>showCreate(),title:()=>showTitle(),
- cclub:d=>{CF.name=SAFE($('#nm')?.value||CF.name).slice(0,12);CF.club=+d.id;showCreate()},
- go:()=>{CF.name=SAFE($('#nm')?.value||CF.name).trim().slice(0,12)||'감독';const c=Object.assign({lg:'KR'},{n:LG.KR.c[CF.club-1],s:0});const L=LG.KR,s=L.top-(L.top-L.bot)*((CF.club-1)/11);
-  showContract({title:'감독 계약서',sub:'K리그 구단과 계약해요',rows:[['감독',esc(CF.name||'감독')],['구단',c.n],['리그','K리그'],['계약 기간','2년'],['시즌 목표',CF.club<=3?'우승':CF.club<=8?'상위 6위':'강등권 탈출'],['이적 예산',fmt(bud0('KR',s))]],btn:'서명하고 부임하기',onSign:()=>{closeSheet();startNew();layer.classList.remove('on');layer.innerHTML='';tab='home';LV=null;render()}})}};
+ cclub:d=>{CF.name=SAFE($('#nm')?.value||CF.name).slice(0,12);CF.club=+d.id;CF.lg=d.lg==='KR2'?'KR2':'KR';const y=layer.firstElementChild?layer.firstElementChild.scrollTop:0;showCreate();if(layer.firstElementChild)layer.firstElementChild.scrollTop=y},
+ go:()=>{CF.name=SAFE($('#nm')?.value||CF.name).trim().slice(0,12)||'감독';const lk=CF.lg||'KR',L=LG[lk],c={lg:lk,n:L.c[CF.club-1],s:0},s=L.top-(L.top-L.bot)*((CF.club-1)/11),k2=lk==='KR2';
+  showContract({title:'감독 계약서',sub:'K리그 구단과 계약해요',rows:[['감독',esc(CF.name||'감독')],['구단',esc(c.n)],['리그',L.n],['계약 기간','2년'],['시즌 목표',k2?(CF.club<=4?'승격':CF.club<=8?'상위권':'중위권 진입'):CF.club<=3?'우승':CF.club<=8?'상위 6위':'강등권 탈출'],['이적 예산',fmt(bud0(lk,s))]],btn:'서명하고 부임하기',onSign:()=>{closeSheet();startNew();layer.classList.remove('on');layer.innerHTML='';tab='home';LV=null;render()}})}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f){try{f(el.dataset,el)}catch(err){crash(err)}}});
 function crash(err){try{console.error(err);layer.classList.remove('on');layer.innerHTML='';M=null;const st=String(err&&err.stack||'').split('\n').slice(0,4).join(' / ').replace(/file:\/\/\S*\//g,'').replace(/https?:\/\/\S*\//g,'');sheet(`<h2>앗, 문제가 생겼어요</h2><div class="sub">화면이 멈추지 않게 막았어요. 저장은 그대로예요.</div><div class="card sm mut" style="word-break:break-all">${esc(String(err&&err.message||err))}<br><span style="font-size:11px">${esc(st)}</span></div><button class="btn pri block" data-act="reloadgo">다시 불러오기</button><div style="height:8px"></div><button class="btn ghost block" data-act="resetgo">저장 지우고 새로 시작</button>`)}catch(e2){location.reload()}}
 window.addEventListener('error',e=>{if(S)crash(e.error||e.message)});
